@@ -7,15 +7,22 @@ program = '"123"'
 program = "'test'"
 
 programs = [
-    '123',
-    '"123"',
-    "'test'",
-    "  'asdasda.' "
+    # '123',
+    # '"123"',
+    # "'test'",
+    # "  'asdasda.' ",
+    """
+    // this is a single line comment
+    12
+    """,
+    # "/* this is a multi line comment */",
+    "123 // asdasd"
 ]
 
 asts = []
 
 for program in programs:
+    # print(f"Parsing: {program}")
     try:
         ast = parser.parse(program)
         asts.append(ast)

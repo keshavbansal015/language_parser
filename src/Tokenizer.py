@@ -4,6 +4,10 @@ class Tokenizer:
 
     def __init__(self):
         self.spec = [
+            # single line comments
+            (r'^//.*', None),
+            # multi line comments
+            (r'^/\*[\s\S]*\*/', None),
             #whitespaces
             (r'^\s', None),
             #numbers

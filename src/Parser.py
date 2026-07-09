@@ -42,12 +42,17 @@ class Parser:
         }
 
     def Literal(self):
-        if self._lookahead["type"] == "NUMBER":
-            return self.NumericLiteral()
-        if self._lookahead["type"] == "STRING":
-            return self.StringLiteral()
-        
-        raise SyntaxError(f'Expected Literal but found {self._lookahead.value}')
+        try:
+            if self._lookahead["type"] == "NUMBER":
+                return self.NumericLiteral()
+            if self._lookahead["type"] == "STRING":
+                return self.StringLiteral()
+            
+        except TypeError as e:
+            print("Error: ", e)
+        except:
+            print("Error: ", self._lookahead)
+            raise SyntaxError(f'Expected Literal but found {self._lookahead.value}')
 
     def _eat(self, tokenType):
         token = self._lookahead
