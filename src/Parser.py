@@ -1,52 +1,54 @@
 from .Tokenizer import Tokenizer
 
+
 class Parser:
     """
     Parses a string into an AST.
     """
+    # Default AST node factories
+    DEFAULT_FACTORY = {
+        "Program": lambda value : {
+            "type": "Program",
+            "body": value
+        },
+        "BlockStatement": lambda value : {
+            "type": "BlockStatement",
+            "body": value
+        },
+        "EmptyStatement": lambda : {
+            "type": "EmptyStatement"
+        },
+        "ExpressionStatement": lambda value : {
+            "type": "ExpressionStatement",
+            "expression": value
+        },
+        "NumericLiteral": lambda value : {
+            "type": "NumericLiteral",
+            "value": int(value)
+        },
+        "StringLiteral": lambda value : {
+            "type": "StringLiteral",
+            "value": value[1:-1]
+        }
+    }
 
-    def __init__(self):
+    S_EXPRESSIONS_FACTORY = {
+        "Program": lambda body: ['begin', body],
+        "EmptyStatement": lambda value : None,
+        "BlockStatement": lambda body: ['begin', body],
+        "ExpressionStatement": lambda body: body,
+        "NumericLiteral": lambda value: int(value),
+        "StringLiteral": lambda value: value[1:-1]
+    }
+
+    def __init__(self, factory = DEFAULT_FACTORY):
         self._string = ""
         self._tokenizer = Tokenizer()
+        self._factory = factory
 
     def parse(self, string):
         """
         Main entry point
-        Program
-            : StatementList
-            ;
-        StatementList
-            : Statement
-            | Statement StatementList
-            ;
-        Statement
-            : ExpressionStatement
-            | BlockStatement
-            ;
-        BlockStatement
-            : '{' OptStatementList '}'
-            ;
-        OptStatementList
-            : 
-            | StatementList
-            ;
-        ExpressionStatement
-            : Expression ';'
-            | ';'
-            ;
-        Expression
-            : Literal
-            ;
-        Literal
-            : StringLiteral
-            | NumericLiteral
-            ;
-        StringLiteral
-            : STRING
-            ;    
-        NumericLiteral
-            : NUMBER
-            ;
         """
         self._string = string
         self._tokenizer.initialize(string)
@@ -56,12 +58,19 @@ class Parser:
         return self.Program()
 
     def Program(self):
-        return {
-            "type": "Program",
-            "body": self.StatementList()
-        }
+        """
+         Program
+            : StatementList
+            ;
+        """
+        return self._factory["Program"](self.StatementList())
 
     def StatementList(self, stopLookahead = None):
+        """
+        StatementList
+            : Statement StatementList
+            ;
+        """
         statementList = [self.Statement()]
 
         while (self._lookahead != None and self._lookahead["type"] != stopLookahead):
@@ -70,12 +79,34 @@ class Parser:
         return statementList
     
     def Statement(self):
+        """
+        Statement
+            : ExpressionStatement
+            | BlockStatement
+            ;
+        """
         if (self._lookahead["type"] == "{"):
             return self.BlockStatement()
+        elif (self._lookahead["type"] == ";"):
+            return self.EmptyStatement()
         else:
             return self.ExpressionStatement()
+
+    def EmptyStatement(self):
+        """
+        EmptyStatement
+            : ';'
+            ;
+        """
+        self._eat(";")
+        return self._factory["EmptyStatement"]()
     
     def BlockStatement(self):
+        """
+        BlockStatement
+            : '{' Optional StatementList '}'
+            ;
+        """
         self._eat("{")
 
         statementList = []
@@ -84,23 +115,36 @@ class Parser:
         
         self._eat("}")
         
-        return {
-            "type": "BlockStatement",
-            "body": statementList
-        }
+        return self._factory["BlockStatement"](statementList)
 
     def ExpressionStatement(self):
+        """
+        ExpressionStatement
+            : Expression ';'
+            ;
+        """
+
         expression = self.Expression()
         self._eat(';')
-        return {
-            "type": 'ExpressionStatement',
-            "expression": expression
-        }
+        return self._factory["ExpressionStatement"](expression)
 
     def Expression(self):
+        """
+        Expression
+            : Literal
+            ;
+        """
+
         return self.Literal()
 
     def Literal(self):
+        """
+        Literal
+            : StringLiteral
+            | NumericLiteral
+            ;
+        """
+
         try:
             if self._lookahead["type"] == "NUMBER":
                 return self.NumericLiteral()
@@ -114,18 +158,22 @@ class Parser:
             raise SyntaxError(f'Expected Literal but found {self._lookahead.value}')
 
     def NumericLiteral(self):
+        """
+        NumericLiteral
+            : NUMBER
+            ;
+        """
         token = self._eat('NUMBER')
-        return {
-            "type": 'NumericLiteral',
-            "value": int(token["value"])
-        }
+        return self._factory["NumericLiteral"](token["value"])
     
     def StringLiteral(self):
+        """
+        StringLiteral
+            : STRING
+            ;    
+        """
         token = self._eat('STRING')
-        return {
-            "type": 'StringLiteral',
-            "value": token["value"][1:-1]
-        }
+        return self._factory["StringLiteral"](token["value"])
     
     def _eat(self, tokenType):
         token = self._lookahead

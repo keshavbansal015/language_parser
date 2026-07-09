@@ -132,6 +132,22 @@ class TestParser(unittest.TestCase):
         }
         self.assertEqual(self.parser.parse(program), expected)
 
+    def test_empty_block(self):
+        program = """
+        {
+        }
+        """
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "BlockStatement",
+                    "body": []
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
     def test_block_statement(self):
         program = """{
             42;
@@ -163,6 +179,44 @@ class TestParser(unittest.TestCase):
                 {
                     "type": "BlockStatement",
                     "body": []
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_nested_block(self):
+        program = "{ { 2; } }"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "BlockStatement",
+                    "body": [
+                        {
+                            "type": "BlockStatement",
+                            "body": [
+                                {
+                                    "type": "ExpressionStatement",
+                                    "expression": {
+                                        "type": "NumericLiteral",
+                                        "value": 2
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+        
+    def test_empty_statement(self):
+        program = ";"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "EmptyStatement"
                 }
             ]
         }
