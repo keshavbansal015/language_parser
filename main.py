@@ -1,6 +1,6 @@
-from tests.runner import asts
+# python -m unittest tests/test_parser.py
 
+from tests.runner import asts
 
 for ast in asts:
     print(ast)
-    print("-" * 10)

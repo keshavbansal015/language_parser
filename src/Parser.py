@@ -13,6 +13,21 @@ class Parser:
         """
         Main entry point
         Program
+            : StatementList
+            ;
+        StatementList
+            : Statement
+            | Statement StatementList
+            ;
+        Statement
+            : ExpressionStatement
+            | EmptyStatement
+            ;
+        ExpressionStatement
+            : Expression ';'
+            | ';'
+            ;
+        Expression
             : Literal
             ;
         Literal
@@ -36,10 +51,30 @@ class Parser:
     def Program(self):
         return {
             "type": "Program",
-            "body": [
-                self.Literal()
-            ]
+            "body": self.StatementList()
         }
+
+    def StatementList(self):
+        statementList = [self.Statement()]
+
+        while (self._lookahead != None):
+            statementList.append(self.Statement())
+
+        return statementList
+    
+    def Statement(self):
+        return self.ExpressionStatement()
+    
+    def ExpressionStatement(self):
+        expression = self.Expression()
+        self._eat(';')
+        return {
+            "type": 'ExpressionStatement',
+            "expression": expression
+        }
+
+    def Expression(self):
+        return self.Literal()
 
     def Literal(self):
         try:
