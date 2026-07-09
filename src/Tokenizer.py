@@ -5,9 +5,12 @@ class Tokenizer:
     def __init__(self):
         self.spec = [
             # empty statement
-            (r'^\n', None),
+            # (r'^\n', None),
             # semicolon
             (r'^;', ';'),
+            # curly brackets
+            (r'^\{', '{'),
+            (r'^\}', '}'),
             # single line comments
             (r'^//.*', None),
             # multi line comments

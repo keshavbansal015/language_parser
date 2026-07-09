@@ -90,5 +90,83 @@ class TestParser(unittest.TestCase):
         with self.assertRaises(SyntaxError):
             self.parser.parse("asdasda")
 
+    def test_multiple_statements(self):
+        program = "1;2;3;"
+        expected = {
+            'type': 'Program', 
+            'body': [
+                {
+                    'type': 'ExpressionStatement', 
+                    'expression': {'type': 'NumericLiteral', 'value': 1}
+                },
+                {
+                    'type': 'ExpressionStatement', 
+                    'expression': {'type': 'NumericLiteral', 'value': 2}
+                },
+                {
+                    'type': 'ExpressionStatement', 
+                    'expression': {'type': 'NumericLiteral', 'value': 3}
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_multiple_statements_with_comments(self):
+        program = "1; // comment\n 2;\n /* comment */ 3;"
+        expected = {
+            'type': 'Program', 
+            'body': [
+                {
+                    'type': 'ExpressionStatement', 
+                    'expression': {'type': 'NumericLiteral', 'value': 1}
+                },
+                {
+                    'type': 'ExpressionStatement', 
+                    'expression': {'type': 'NumericLiteral', 'value': 2}
+                },
+                {
+                    'type': 'ExpressionStatement', 
+                    'expression': {'type': 'NumericLiteral', 'value': 3}
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_block_statement(self):
+        program = """{
+            42;
+        }"""
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "BlockStatement",
+                    "body": [
+                        {
+                            "type": "ExpressionStatement",
+                            "expression": {
+                                "type": "NumericLiteral",
+                                "value": 42
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_block_statement_with_statement(self):
+        program = "{}"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "BlockStatement",
+                    "body": []
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
 if __name__ == "__main__":
     unittest.main()

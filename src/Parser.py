@@ -21,7 +21,14 @@ class Parser:
             ;
         Statement
             : ExpressionStatement
-            | EmptyStatement
+            | BlockStatement
+            ;
+        BlockStatement
+            : '{' OptStatementList '}'
+            ;
+        OptStatementList
+            : 
+            | StatementList
             ;
         ExpressionStatement
             : Expression ';'
@@ -54,17 +61,34 @@ class Parser:
             "body": self.StatementList()
         }
 
-    def StatementList(self):
+    def StatementList(self, stopLookahead = None):
         statementList = [self.Statement()]
 
-        while (self._lookahead != None):
+        while (self._lookahead != None and self._lookahead["type"] != stopLookahead):
             statementList.append(self.Statement())
 
         return statementList
     
     def Statement(self):
-        return self.ExpressionStatement()
+        if (self._lookahead["type"] == "{"):
+            return self.BlockStatement()
+        else:
+            return self.ExpressionStatement()
     
+    def BlockStatement(self):
+        self._eat("{")
+
+        statementList = []
+        if (self._lookahead["type"] != "}"):
+            statementList = self.StatementList("}")
+        
+        self._eat("}")
+        
+        return {
+            "type": "BlockStatement",
+            "body": statementList
+        }
+
     def ExpressionStatement(self):
         expression = self.Expression()
         self._eat(';')
@@ -89,14 +113,6 @@ class Parser:
             print("Error: ", self._lookahead)
             raise SyntaxError(f'Expected Literal but found {self._lookahead.value}')
 
-    def _eat(self, tokenType):
-        token = self._lookahead
-        if token["type"] != tokenType:
-            raise SyntaxError(f'Expected {token.type} but found {token.value}')
-
-        self._lookahead = self._tokenizer.getNextToken()
-        return token
-
     def NumericLiteral(self):
         token = self._eat('NUMBER')
         return {
@@ -110,3 +126,11 @@ class Parser:
             "type": 'StringLiteral',
             "value": token["value"][1:-1]
         }
+    
+    def _eat(self, tokenType):
+        token = self._lookahead
+        if token["type"] != tokenType:
+            raise SyntaxError(f'Expected {tokenType} but found {token["value"]}')
+
+        self._lookahead = self._tokenizer.getNextToken()
+        return token
