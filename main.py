@@ -1,4 +1,6 @@
-from tests.runner import ast
+from tests.runner import asts
 
 
-print(ast)
+for ast in asts:
+    print(ast)
+    print("-" * 10)

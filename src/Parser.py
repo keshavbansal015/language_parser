@@ -68,5 +68,5 @@ class Parser:
         token = self._eat('STRING')
         return {
             "type": 'StringLiteral',
-            "value": token["value"]
+            "value": token["value"][1:-1]
         }

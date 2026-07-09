@@ -1,4 +1,17 @@
+import re
+
 class Tokenizer:
+
+    def __init__(self):
+        self.spec = [
+            #whitespaces
+            (r'^\s', None),
+            #numbers
+            (r'^\d+', 'NUMBER'),
+            #strings
+            (r'^"(.+?)"', 'STRING'),
+            (r"^'(.+?)'", 'STRING')
+        ]
 
     def initialize(self, string):
         self._string = string
@@ -13,26 +26,21 @@ class Tokenizer:
         
         string = self._string[self._cursor:]
 
-        if (string[0].isdigit()):
-            number = ""
-            while(self._cursor < len(self._string) and string[self._cursor].isdigit()):
-                number += string[self._cursor]
-                self._cursor += 1
-            return {
-                "type": "NUMBER",
-                "value": number
-            }
-        
-        if (string[0] == '"'):
-            string_token = ""
-            self._cursor += 1
-            while(self._cursor < len(self._string) and string[self._cursor] != '"'):
-                string_token += string[self._cursor]
-                self._cursor += 1
-            self._cursor += 1
-            return {
-                "type": "STRING",
-                "value": string_token
-            }
-        
+        for (regex, tokenType) in self.spec:
+            value = self._match(string, regex)
+            if value:
+                self._cursor += len(value)
+                if tokenType is None:
+                    return self.getNextToken()
+                return {
+                    "type": tokenType,
+                    "value": value
+                }
+
+        raise SyntaxError(f"Unexpected token: '{string[0]}' :: {string}")
+
+    def _match(self, string, regex):
+        match = re.match(regex, string)
+        if match:
+            return match.group()
         return None
