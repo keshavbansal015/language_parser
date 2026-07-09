@@ -1,25 +1,72 @@
-
-
+from .Tokenizer import Tokenizer
 
 class Parser:
     """
-    Parses a strig into an AST.
+    Parses a string into an AST.
     """
+
+    def __init__(self):
+        self._string = ""
+        self._tokenizer = Tokenizer()
+
     def parse(self, string):
         """
         Main entry point
-
         Program
-            : NumericLiteral
-            ; 
+            : Literal
+            ;
+        Literal
+            : StringLiteral
+            | NumericLiteral
+            ;
+        StringLiteral
+            : STRING
+            ;    
+        NumericLiteral
+            : NUMBER
+            ;
         """
-        return self.Program(string)
+        self._string = string
+        self._tokenizer.initialize(string)
 
-    def Program(self, string):
-        return self.NumericLiteral(string)
+        self._lookahead = self._tokenizer.getNextToken()
 
-    def NumericLiteral(self, string):
+        return self.Program()
+
+    def Program(self):
+        return {
+            "type": "Program",
+            "body": [
+                self.Literal()
+            ]
+        }
+
+    def Literal(self):
+        if self._lookahead["type"] == "NUMBER":
+            return self.NumericLiteral()
+        if self._lookahead["type"] == "STRING":
+            return self.StringLiteral()
+        
+        raise SyntaxError(f'Expected Literal but found {self._lookahead.value}')
+
+    def _eat(self, tokenType):
+        token = self._lookahead
+        if token["type"] != tokenType:
+            raise SyntaxError(f'Expected {token.type} but found {token.value}')
+
+        self._lookahead = self._tokenizer.getNextToken()
+        return token
+
+    def NumericLiteral(self):
+        token = self._eat('NUMBER')
         return {
             "type": 'NumericLiteral',
-            "value": int(string)
+            "value": int(token["value"])
+        }
+    
+    def StringLiteral(self):
+        token = self._eat('STRING')
+        return {
+            "type": 'StringLiteral',
+            "value": token["value"]
         }
