@@ -13,6 +13,8 @@ class Tokenizer:
             (r'^\n', None),
 
             # OPERATORS
+            (r'^&&', 'LOGICAL_AND'),
+            (r'^\|\|', 'LOGICAL_OR'),
             (r'^!=', 'EQUALITY_OPERATOR'),
             (r'^==', 'EQUALITY_OPERATOR'),
             (r'^<=', 'RELATIONAL_OPERATOR'),

@@ -368,49 +368,49 @@ class TestParser(unittest.TestCase):
         }
         self.assertEqual(self.parser.parse(program), expected)
 
-    # def test_unary_expression(self):
-    #     program = "!2;"
-    #     expected = {
-    #         "type": "Program",
-    #         "body": [
-    #             {
-    #                 "type": "ExpressionStatement",
-    #                 "expression": {
-    #                     "type": "UnaryExpression",
-    #                     "operator": "!",
-    #                     "right": {
-    #                         "type": "NumericLiteral",
-    #                         "value": 2
-    #                     }
-    #                 }
-    #             }
-    #         ]
-    #     }
-    #     self.assertEqual(self.parser.parse(program), expected)
+    def test_unary_expression(self):
+        program = "!2;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "UnaryExpression",
+                        "operator": "!",
+                        "argument": {
+                            "type": "NumericLiteral",
+                            "value": 2
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
 
-    # def test_unary_expression_associativity(self):
-    #     program = "!!2;"
-    #     expected = {
-    #         "type": "Program",
-    #         "body": [
-    #             {
-    #                 "type": "ExpressionStatement",
-    #                 "expression": {
-    #                     "type": "UnaryExpression",
-    #                     "operator": "!",
-    #                     "right": {
-    #                         "type": "UnaryExpression",
-    #                         "operator": "!",
-    #                         "right": {
-    #                             "type": "NumericLiteral",
-    #                             "value": 2
-    #                         }
-    #                     }
-    #                 }
-    #             }
-    #         ]
-    #     }
-    #     self.assertEqual(self.parser.parse(program), expected)
+    def test_unary_expression_associativity(self):
+        program = "!!2;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "UnaryExpression",
+                        "operator": "!",
+                        "argument": {
+                            "type": "UnaryExpression",
+                            "operator": "!",
+                            "argument": {
+                                "type": "NumericLiteral",
+                                "value": 2
+                            }
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
 
     def test_assignment_operator(self):
         program = "a = 1;"
@@ -1192,6 +1192,210 @@ class TestParser(unittest.TestCase):
                         "right": {
                             "type": "BooleanLiteral",
                             "value": False
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_null_literal(self):
+        program = "null;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "NullLiteral",
+                        "value": None
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_undefined_literal(self):
+        program = "undefined;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "UndefinedLiteral",
+                        "value": None
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_null_with_relational_and_equality(self):
+        program = "x > null == false;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BinaryExpression",
+                        "operator": "==",
+                        "left": {
+                            "type": "BinaryExpression",
+                            "operator": ">",
+                            "left": {
+                                "type": "Identifier",
+                                "name": "x"
+                            },
+                            "right": {
+                                "type": "NullLiteral",
+                                "value": None
+                            }
+                        },
+                        "right": {
+                            "type": "BooleanLiteral",
+                            "value": False
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_undefined_with_relational_and_equality(self):
+        program = "x > undefined == false;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BinaryExpression",
+                        "operator": "==",
+                        "left": {
+                            "type": "BinaryExpression",
+                            "operator": ">",
+                            "left": {
+                                "type": "Identifier",
+                                "name": "x"
+                            },
+                            "right": {
+                                "type": "UndefinedLiteral",
+                                "value": None
+                            }
+                        },
+                        "right": {
+                            "type": "BooleanLiteral",
+                            "value": False
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_logical_and(self):
+        program = "x && y;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BinaryExpression",
+                        "operator": "&&",
+                        "left": {
+                            "type": "Identifier",
+                            "name": "x"
+                        },
+                        "right": {
+                            "type": "Identifier",
+                            "name": "y"
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_logical_or(self):
+        program = "x || y;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BinaryExpression",
+                        "operator": "||",
+                        "left": {
+                            "type": "Identifier",
+                            "name": "x"
+                        },
+                        "right": {
+                            "type": "Identifier",
+                            "name": "y"
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_logical_not(self):
+        program = "!x;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "UnaryExpression",
+                        "operator": "!",
+                        "argument": {
+                            "type": "Identifier",
+                            "name": "x"
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_logical_and_with_equality(self):
+        program = "x == y && z > 1;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BinaryExpression",
+                        "operator": "&&",
+                        "left": {
+                            "type": "BinaryExpression",
+                            "operator": "==",
+                            "left": {
+                                "type": "Identifier",
+                                "name": "x"
+                            },
+                            "right": {
+                                "type": "Identifier",
+                                "name": "y"
+                            }
+                        },
+                        "right": {
+                            "type": "BinaryExpression",
+                            "operator": ">",
+                            "left": {
+                                "type": "Identifier",
+                                "name": "z"
+                            },
+                            "right": {
+                                "type": "NumericLiteral",
+                                "value": 1
+                            }
                         }
                     }
                 }

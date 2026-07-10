@@ -48,10 +48,10 @@ DEFAULT_FACTORY = {
         "left": left,
         "right": right
     },
-    "UnaryExpression": lambda operator, right : {
+    "UnaryExpression": lambda operator, argument : {
         "type": "UnaryExpression",
         "operator": operator["value"],
-        "right": right
+        "argument": argument
     },
     "NumericLiteral": lambda value : {
         "type": "NumericLiteral",
@@ -64,6 +64,18 @@ DEFAULT_FACTORY = {
     "BooleanLiteral": lambda value : {
         "type": "BooleanLiteral",
         "value": value == 'true'
+    },
+    "LogicalAnd": lambda left, operator, right : {
+        "type": "LogicalAnd",
+        "left": left,
+        "operator": operator["value"],
+        "right": right
+    },
+    "LogicalOr": lambda left, operator, right : {
+        "type": "LogicalOr",
+        "left": left,
+        "operator": operator["value"],
+        "right": right
     },
     "NullLiteral": lambda value : {
         "type": "NullLiteral",
@@ -279,7 +291,7 @@ class Parser:
             | LeftHandSideExpression AssignmentOperator AssignmentExpression
             ;
         """
-        left = self.EqualityExpression()
+        left = self.LogicalExpression()
 
         if (self._isAssignmentOperator()):
             return self._factory["AssignmentExpression"](
@@ -342,6 +354,16 @@ class Parser:
         else:
             return self._eat("COMPLEX_ASSIGN")
 
+    def LogicalExpression(self):
+        """
+        LogicalExpression
+            : EqualityExpression
+            | EqualityExpression (LOGICAL_AND | LOGICAL_OR) LogicalExpression
+            ;
+        """
+        return self._BinaryExpression("EqualityExpression", 
+            ["LOGICAL_AND", "LOGICAL_OR"])
+
     def LeftHandSideExpression(self):
         """
         LeftHandSideExpression
@@ -366,18 +388,22 @@ class Parser:
     def MultiplicativeExpression(self):
         """
         MultiplicativeExpression
-            : PrimaryExpression
-            | MultiplicativeExpression MULTIPLICATIVE_OPERATOR PrimaryExpression
+            : UnaryExpression
+            | MultiplicativeExpression MULTIPLICATIVE_OPERATOR UnaryExpression
             ;
         """
-        return self._BinaryExpression("PrimaryExpression", "MULTIPLICATIVE_OPERATOR")   
+        return self._BinaryExpression("UnaryExpression", "MULTIPLICATIVE_OPERATOR")   
 
-    def _BinaryExpression(self, builderName, operatorTokenType):
+    def _BinaryExpression(self, builderName, operatorTokenTypes):
         builder = getattr(self, builderName)
         left = builder()
 
-        while (self._lookahead != None and self._lookahead["type"] == operatorTokenType):
-            operator = self._eat(operatorTokenType)
+        # Normalize operatorTokenTypes to a list if it's a string
+        if isinstance(operatorTokenTypes, str):
+            operatorTokenTypes = [operatorTokenTypes]
+
+        while (self._lookahead != None and self._lookahead["type"] in operatorTokenTypes):
+            operator = self._eat(self._lookahead["type"])
             right = builder()
             left = self._factory["BinaryExpression"](left, operator, right)
         return left
@@ -390,10 +416,12 @@ class Parser:
             ;
         """
 
-        if (self._lookahead != None and self._lookahead["type"] == "ADDITIVE_OPERATOR"):
-            operator = self._eat("ADDITIVE_OPERATOR")
-            right_expression = self.UnaryExpression()
-            return self._factory["UnaryExpression"](operator, right_expression)
+        if (self._lookahead != None and 
+            (self._lookahead["type"] == "ADDITIVE_OPERATOR" or 
+             self._lookahead["type"] == "UNARY_OPERATOR")):
+            operator = self._eat(self._lookahead["type"])
+            argument = self.UnaryExpression()
+            return self._factory["UnaryExpression"](operator, argument)
         else:
             return self.PrimaryExpression()
     
