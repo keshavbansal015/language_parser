@@ -1713,6 +1713,76 @@ class TestParser(unittest.TestCase):
         self.assertEqual(self.parser.parse(program), expected)
 
 
+    def test_multiple_parameters(self):
+        program = "def func(a, b): return a + b;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "FunctionDeclaration",
+                    "name": "func",
+                    "params": [
+                        {
+                            "type": "Identifier",
+                            "name": "a"
+                        },
+                        {
+                            "type": "Identifier",
+                            "name": "b"
+                        }
+                    ],
+                    "body": {
+                        "type": "BlockStatement",
+                        "body": [
+                            {
+                                "type": "ReturnStatement",
+                                "argument": {
+                                    "type": "BinaryExpression",
+                                    "operator": "+",
+                                    "left": {
+                                        "type": "Identifier",
+                                        "name": "a"
+                                    },
+                                    "right": {
+                                        "type": "Identifier",
+                                        "name": "b"
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+
+    def test_function_no_parameters(self):
+        program = "def func(): return 1;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "FunctionDeclaration",
+                    "name": "func",
+                    "params": [],
+                    "body": {
+                        "type": "BlockStatement",
+                        "body": [
+                            {
+                                "type": "ReturnStatement",
+                                "argument": {
+                                    "type": "NumericLiteral",
+                                    "value": 1
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
 
 if __name__ == "__main__":
     unittest.main()
