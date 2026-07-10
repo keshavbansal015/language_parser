@@ -598,8 +598,66 @@ class Parser:
             : MemberExpression
             ;
         """
-        return self.MemberExpression()
+        return self.CallMemberExpression()
     
+    def CallMemberExpression(self):
+        """
+        CallMemberExpression
+            : MemberExpression
+            | CallExpression
+            ;
+        """
+        object = self.MemberExpression()
+        
+        while (self._lookahead != None and 
+            (self._lookahead["type"] == "(" or 
+            self._lookahead["type"] == "[" or 
+            self._lookahead["type"] == ".")):
+            if self._lookahead["type"] == "(":
+                object = self._CallExpression(object)
+            else:
+                object = self._makeMemberExpression(object)
+                
+        return object
+    
+    def _CallExpression(self, callee):
+        """
+        CallExpression
+            : CallExpression '(' ArgumentsOptional ')'
+            | MemberExpression '(' ArgumentsOptional ')'
+            ;
+        """
+        return self._factory["CallExpression"](
+            callee,
+            self._Arguments(),
+        )
+
+    def _Arguments(self):
+        """
+        Arguments
+            : '(' ArgumentsList? ')'
+            ;
+        """
+        self._eat("(")
+        arguments = self._ArgumentsList()
+        self._eat(")")
+        return arguments
+    
+    def _ArgumentsList(self):
+        """
+        ArgumentsList
+            : AssignmentExpression
+            | AssignmentExpression ',' ArgumentsList
+            ; 
+        """
+        arguments = []
+        if (self._lookahead != None and self._lookahead["type"] != ")"):
+            arguments.append(self.AssignmentExpression())
+            while (self._lookahead != None and self._lookahead["type"] == ","):
+                self._eat(",")
+                arguments.append(self.AssignmentExpression())
+        return arguments
+
     def MemberExpression(self):
         """
         MemberExpression

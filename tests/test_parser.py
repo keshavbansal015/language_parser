@@ -2035,5 +2035,219 @@ class TestParser(unittest.TestCase):
         self.assertEqual(self.parser.parse(program), expected)
 
 
+    def test_function_call(self):
+        program = "foo(x);"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "CallExpression",
+                        "callee": {
+                            "type": "Identifier",
+                            "name": "foo"
+                        },
+                        "arguments": [
+                            {
+                                "type": "Identifier",
+                                "name": "x"
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+
+    def test_function_call_with_multiple_arguments(self):
+        program = "foo(x, y, z);"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "CallExpression",
+                        "callee": {
+                            "type": "Identifier",
+                            "name": "foo"
+                        },
+                        "arguments": [
+                            {
+                                "type": "Identifier",
+                                "name": "x"
+                            },
+                            {
+                                "type": "Identifier",
+                                "name": "y"
+                            },
+                            {
+                                "type": "Identifier",
+                                "name": "z"
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+
+    def test_function_call_with_parenthesized_expression(self):
+        program = "foo((x + y) * z);"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "CallExpression",
+                        "callee": {
+                            "type": "Identifier",
+                            "name": "foo"
+                        },
+                        "arguments": [
+                            {
+                                "type": "BinaryExpression",
+                                "operator": "*",
+                                "left": {
+                                    "type": "ParenthesizedExpression",
+                                    "expression": {
+                                        "type": "BinaryExpression",
+                                        "operator": "+",
+                                        "left": {
+                                            "type": "Identifier",
+                                            "name": "x"
+                                        },
+                                        "right": {
+                                            "type": "Identifier",
+                                            "name": "y"
+                                        }
+                                    }
+                                },
+                                "right": {
+                                    "type": "Identifier",
+                                    "name": "z"
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_chained_function_call(self):
+        program = "a.b.c(x, y)(z);"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "CallExpression",
+                        "callee": {
+                            "type": "CallExpression",
+                            "callee": {
+                                "type": "MemberExpression",
+                                "computed": False,
+                                "object": {
+                                    "type": "MemberExpression",
+                                    "computed": False,
+                                    "object": {
+                                        "type": "Identifier",
+                                        "name": "a"
+                                    },
+                                    "property": {
+                                        "type": "Identifier",
+                                        "name": "b"
+                                    }
+                                },
+                                "property": {
+                                    "type": "Identifier",
+                                    "name": "c"
+                                }
+                            },
+                            "arguments": [
+                                {
+                                    "type": "Identifier",
+                                    "name": "x"
+                                },
+                                {
+                                    "type": "Identifier",
+                                    "name": "y"
+                                }
+                            ]
+                        },
+                        "arguments": [
+                            {
+                                "type": "Identifier",
+                                "name": "z"
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_chained_function_call_with_member_access(self):
+        program = "a.b.c(x, y)[z];"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "MemberExpression",
+                        "computed": True,
+                        "object": {
+                            "type": "CallExpression",
+                            "callee": {
+                                "type": "MemberExpression",
+                                "computed": False,
+                                "object": {
+                                    "type": "MemberExpression",
+                                    "computed": False,
+                                    "object": {
+                                        "type": "Identifier",
+                                        "name": "a"
+                                    },
+                                    "property": {
+                                        "type": "Identifier",
+                                        "name": "b"
+                                    }
+                                },
+                                "property": {
+                                    "type": "Identifier",
+                                    "name": "c"
+                                }
+                            },
+                            "arguments": [
+                                {
+                                    "type": "Identifier",
+                                    "name": "x"
+                                },
+                                {
+                                    "type": "Identifier",
+                                    "name": "y"
+                                }
+                            ]
+                        },
+                        "property": {
+                            "type": "Identifier",
+                            "name": "z"
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+
+
+
 if __name__ == "__main__":
     unittest.main()
