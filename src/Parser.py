@@ -90,6 +90,17 @@ DEFAULT_FACTORY = {
         "operator": operator["value"],
         "argument": argument
     },
+    "MemberExpression": lambda object, property, computed : {
+        "type": "MemberExpression",
+        "object": object,
+        "property": property,
+        "computed": computed
+    },
+    "CallExpression": lambda callee, arguments : {
+        "type": "CallExpression",
+        "callee": callee,
+        "arguments": arguments
+    },
     "NumericLiteral": lambda value : {
         "type": "NumericLiteral",
         "value": int(value)
@@ -143,6 +154,8 @@ S_EXPRESSIONS_FACTORY = {
     "BreakStatement": lambda : ["break"],
     "ContinueStatement": lambda : ["continue"],
     "Identifier": lambda value: value,
+    "MemberExpression": lambda object, property, computed : ["member", object, property, computed],
+    "CallExpression": lambda callee, arguments : ["call", callee, arguments],
     "AssignmentExpression": lambda left, operator, right: [operator['value'], left, right],
     "UnaryExpression": lambda operator, right: [operator['value'], right],
     "LogicalAnd": lambda left, operator, right : ["and", left, right],
@@ -278,7 +291,8 @@ class Parser:
         self._eat("(")
         parameterList = self.ParameterList()
         self._eat(")")
-        self._eat(":")
+        if self._lookahead != None and self._lookahead["type"] == ":":
+            self._eat(":")
         
         if (self._lookahead != None and self._lookahead["type"] == "{"):
             body = self.BlockStatement()
@@ -486,7 +500,8 @@ class Parser:
         """
 
         expression = self.Expression()
-        self._eat(';')
+        if self._lookahead != None and self._lookahead["type"] == ";":
+            self._eat(';')
         return self._factory["ExpressionStatement"](expression)
 
     def Expression(self):
@@ -541,7 +556,7 @@ class Parser:
         return self._BinaryExpression("AdditiveExpression", "RELATIONAL_OPERATOR")
 
     def _checkValidAssignmentTarget(self, node):
-        if (node["type"] == "Identifier"):
+        if (node["type"] == "Identifier" or node["type"] == "MemberExpression"):
             return node
         else:
             raise SyntaxError("Invalid assignment target")
@@ -580,10 +595,98 @@ class Parser:
     def LeftHandSideExpression(self):
         """
         LeftHandSideExpression
-            : Identifier
+            : MemberExpression
             ;
         """
-        return self.Identifier()
+        return self.MemberExpression()
+    
+    def MemberExpression(self):
+        """
+        MemberExpression
+            : PrimaryExpression
+            | PrimaryExpression '[' Expression ']'
+            | PrimaryExpression '.' Identifier
+            ;
+        """
+        object = self.PrimaryExpression()
+
+        while (self._lookahead != None and 
+            (self._lookahead["type"] == "[" or 
+            self._lookahead["type"] == ".")):
+            object = self._makeMemberExpression(object)
+
+        return object
+    
+    def _makeMemberExpression(self, object):
+        if (self._lookahead["type"] == "["):
+            return self._makeComputedMemberExpression(object)
+        else:
+            return self._makePropertyMemberExpression(object)
+    
+    def _makeComputedMemberExpression(self, object):
+        self._eat("[")
+        expression = self.Expression()
+        self._eat("]")
+        return self._factory["MemberExpression"](object, expression, True)
+    
+    def _makePropertyMemberExpression(self, object):
+        self._eat(".")
+        identifier = self.Identifier()
+        return self._factory["MemberExpression"](object, identifier, False)
+    
+    def PrimaryExpression(self):
+        """
+        PrimaryExpression
+            : NumericLiteral
+            | StringLiteral
+            | BooleanLiteral
+            | NullLiteral
+            | UndefinedLiteral
+            | Identifier
+            | ParenthesizedExpression
+            ;
+        """
+        tokenType = self._lookahead["type"]
+        value = self._lookahead["value"]
+
+        if (tokenType == "NUMBER"):
+            self._eat("NUMBER")
+            return self._factory["NumericLiteral"](value)
+        
+        if (tokenType == "STRING"):
+            self._eat("STRING")
+            return self._factory["StringLiteral"](value)
+        
+        if (tokenType == "BOOLEAN"):
+            self._eat("BOOLEAN")
+            return self._factory["BooleanLiteral"](value)
+        
+        if (tokenType == "NULL"):
+            self._eat("NULL")
+            return self._factory["NullLiteral"](value)
+        
+        if (tokenType == "UNDEFINED"):
+            self._eat("UNDEFINED")
+            return self._factory["UndefinedLiteral"](value)
+        
+        if (tokenType == "IDENTIFIER"):
+            return self.Identifier()
+        
+        if (tokenType == "("):
+            return self.ParenthesizedExpression()
+        
+        raise SyntaxError(f"Unexpected token: '{value}'")
+    
+    def ParenthesizedExpression(self):
+        """
+        ParenthesizedExpression
+            : '(' Expression ')'
+            ;
+        """
+        self._eat("(")
+        expression = self.Expression()
+        self._eat(")")
+        return self._factory["ParenthesizedExpression"](expression)
     
     def Identifier(self):
         token = self._eat("IDENTIFIER")
@@ -652,111 +755,6 @@ class Parser:
             return self._factory["UnaryExpression"](operator, left)
         
         return left
-
-    def LeftHandSideExpression(self):
-        """
-        LeftHandSideExpression
-            : PrimaryExpression
-            ;
-        """
-        return self.PrimaryExpression()
-
-    def PrimaryExpression(self):
-        """
-        PrimaryExpression
-            : Literal
-            | ParenthesizedExpression
-            | Identifier
-            ;
-        """
-        if (self._lookahead != None and self._isLiteral()):
-            return self.Literal()
-        elif (self._lookahead != None and self._lookahead["type"] == "("):
-            return self.ParenthesizedExpression()
-        elif (self._lookahead != None and self._lookahead["type"] == "IDENTIFIER"):
-            return self.Identifier()
-        else:
-            raise SyntaxError(f"Unexpected token: {self._lookahead}")
-    
-    def ParenthesizedExpression(self):
-        """
-        ParenthesizedExpression
-            : '(' Expression ')'
-            ;
-        """
-
-        self._eat("(")
-        expression = self.Expression()
-        self._eat(")")
-        return self._factory["ParenthesizedExpression"](expression)
-
-    def _isLiteral(self):
-        return (self._lookahead["type"] == "NUMBER" or 
-            self._lookahead["type"] == "STRING" or 
-            self._lookahead["type"] == "BOOLEAN" or 
-            self._lookahead["type"] == "NULL" or 
-            self._lookahead["type"] == "UNDEFINED")
-
-    def Literal(self):
-        """
-        Literal
-            : StringLiteral
-            | NumericLiteral
-            ;
-        """
-
-        try:
-            if self._lookahead["type"] == "NUMBER":
-                return self.NumericLiteral()
-            if self._lookahead["type"] == "STRING":
-                return self.StringLiteral()
-            if self._lookahead["type"] == "BOOLEAN":
-                return self.BooleanLiteral()
-            if self._lookahead["type"] == "NULL":
-                return self.NullLiteral()
-            if self._lookahead["type"] == "UNDEFINED":
-                return self.UndefinedLiteral()
-            
-        except TypeError as e:
-            print("Error: ", e)
-        except:
-            print("Error: ", self._lookahead)
-            raise SyntaxError(f'Expected Literal but found {self._lookahead.value}')
-
-    def NumericLiteral(self):
-        """
-        NumericLiteral
-            : NUMBER
-            ;
-        """
-        token = self._eat('NUMBER')
-        return self._factory["NumericLiteral"](token["value"])
-    
-    def StringLiteral(self):
-        """
-        StringLiteral
-            : STRING
-            ;    
-        """
-        token = self._eat('STRING')
-        return self._factory["StringLiteral"](token["value"])
-    
-    def BooleanLiteral(self):
-        """
-        BooleanLiteral
-            : BOOLEAN
-            ;    
-        """
-        token = self._eat('BOOLEAN')
-        return self._factory["BooleanLiteral"](token["value"])
-    
-    def NullLiteral(self):
-        token = self._eat("NULL")
-        return self._factory["NullLiteral"](token["value"])
-    
-    def UndefinedLiteral(self):
-        token = self._eat("UNDEFINED")
-        return self._factory["UndefinedLiteral"](token["value"])
 
     def _eat(self, tokenType):
         token = self._lookahead

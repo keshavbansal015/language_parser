@@ -1784,5 +1784,256 @@ class TestParser(unittest.TestCase):
         self.assertEqual(self.parser.parse(program), expected)
 
 
+    def test_function_no_parameters_no_semicolon_block_body(self):
+        program = "def func() { return 1; }"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "FunctionDeclaration",
+                    "name": "func",
+                    "params": [],
+                    "body": {
+                        "type": "BlockStatement",
+                        "body": [
+                            {
+                                "type": "ReturnStatement",
+                                "argument": {
+                                    "type": "NumericLiteral",
+                                    "value": 1
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_member_expression(self):
+        program = "a.b"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "MemberExpression",
+                        "computed": False,
+                        "object": {
+                            "type": "Identifier",
+                            "name": "a"
+                        },
+                        "property": {
+                            "type": "Identifier",
+                            "name": "b"
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_member_expression_nested(self):
+        program = "a.b.c"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "MemberExpression",
+                        "computed": False,
+                        "object": {
+                            "type": "MemberExpression",
+                            "computed": False,
+                            "object": {
+                                "type": "Identifier",
+                                "name": "a"
+                            },
+                            "property": {
+                                "type": "Identifier",
+                                "name": "b"
+                            }
+                        },
+                        "property": {
+                            "type": "Identifier",
+                            "name": "c"
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_member_expression_with_array_access(self):
+        program = "a[0]"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "MemberExpression",
+                        "computed": True,
+                        "object": {
+                            "type": "Identifier",
+                            "name": "a"
+                        },
+                        "property": {
+                            "type": "NumericLiteral",
+                            "value": 0
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_member_expression_with_property_access(self):
+        program = "a.b[0]"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "MemberExpression",
+                        "computed": True,
+                        "object": {
+                            "type": "MemberExpression",
+                            "computed": False,
+                            "object": {
+                                "type": "Identifier",
+                                "name": "a"
+                            },
+                            "property": {
+                                "type": "Identifier",
+                                "name": "b"
+                            }
+                        },
+                        "property": {
+                            "type": "NumericLiteral",
+                            "value": 0
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_member_expression_with_array_access_nested(self):
+        program = "a[0][1]"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "MemberExpression",
+                        "computed": True,
+                        "object": {
+                            "type": "MemberExpression",
+                            "computed": True,
+                            "object": {
+                                "type": "Identifier",
+                                "name": "a"
+                            },
+                            "property": {
+                                "type": "NumericLiteral",
+                                "value": 0
+                            }
+                        },
+                        "property": {
+                            "type": "NumericLiteral",
+                            "value": 1
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_member_expression_with_property_access_nested(self):
+        program = "a.b.c[0]"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "MemberExpression",
+                        "computed": True,
+                        "object": {
+                            "type": "MemberExpression",
+                            "computed": False,
+                            "object": {
+                                "type": "MemberExpression",
+                                "computed": False,
+                                "object": {
+                                    "type": "Identifier",
+                                    "name": "a"
+                                },
+                                "property": {
+                                    "type": "Identifier",
+                                    "name": "b"
+                                }
+                            },
+                            "property": {
+                                "type": "Identifier",
+                                "name": "c"
+                            }
+                        },
+                        "property": {
+                            "type": "NumericLiteral",
+                            "value": 0
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_member_expression_with_array_access_nested_assignment(self):
+        program = "a[0][1] = 3;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "AssignmentExpression",
+                        "operator": "=",
+                        "left": {
+                            "type": "MemberExpression",
+                            "computed": True,
+                            "object": {
+                                "type": "MemberExpression",
+                                "computed": True,
+                                "object": {
+                                    "type": "Identifier",
+                                    "name": "a"
+                                },
+                                "property": {
+                                    "type": "NumericLiteral",
+                                    "value": 0
+                                }
+                            },
+                            "property": {
+                                "type": "NumericLiteral",
+                                "value": 1
+                            }
+                        },
+                        "right": {
+                            "type": "NumericLiteral",
+                            "value": 3
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+
 if __name__ == "__main__":
     unittest.main()
