@@ -411,34 +411,48 @@ class Parser:
     def UnaryExpression(self):
         """
         UnaryExpression
-            : ADDITIVE_OPERATOR UnaryExpression
-            | PrimaryExpression
+            : LeftHandSideExpression
+            | ADDITIVE_OPERATOR UnaryExpression
+            | UNARY_OPERATOR UnaryExpression
             ;
         """
 
         if (self._lookahead != None and 
             (self._lookahead["type"] == "ADDITIVE_OPERATOR" or 
-             self._lookahead["type"] == "UNARY_OPERATOR")):
+             self._lookahead["type"] == "UNARY_OPERATOR" or 
+             self._lookahead["type"] == "DECREMENT" or 
+             self._lookahead["type"] == "INCREMENT"
+             )):
             operator = self._eat(self._lookahead["type"])
             argument = self.UnaryExpression()
             return self._factory["UnaryExpression"](operator, argument)
         else:
-            return self.PrimaryExpression()
-    
+            return self.LeftHandSideExpression()
+
+    def LeftHandSideExpression(self):
+        """
+        LeftHandSideExpression
+            : PrimaryExpression
+            ;
+        """
+        return self.PrimaryExpression()
+
     def PrimaryExpression(self):
         """
         PrimaryExpression
             : Literal
             | ParenthesizedExpression
-            | LeftHandSideExpression
+            | Identifier
             ;
         """
         if (self._lookahead != None and self._isLiteral()):
             return self.Literal()
         elif (self._lookahead != None and self._lookahead["type"] == "("):
             return self.ParenthesizedExpression()
-        
-        return self.LeftHandSideExpression()
+        elif (self._lookahead != None and self._lookahead["type"] == "IDENTIFIER"):
+            return self.Identifier()
+        else:
+            raise SyntaxError(f"Unexpected token: {self._lookahead}")
     
     def ParenthesizedExpression(self):
         """

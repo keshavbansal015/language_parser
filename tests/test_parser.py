@@ -1403,5 +1403,47 @@ class TestParser(unittest.TestCase):
         }
         self.assertEqual(self.parser.parse(program), expected)
 
+
+    def test_minus_unary_expression(self):
+        program = "-x;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "UnaryExpression",
+                        "operator": "-",
+                        "argument": {
+                            "type": "Identifier",
+                            "name": "x"
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+
+    def test_increment_unary_expression(self):
+        program = "++x;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "UnaryExpression",
+                        "operator": "++",
+                        "argument": {
+                            "type": "Identifier",
+                            "name": "x"
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
 if __name__ == "__main__":
     unittest.main()

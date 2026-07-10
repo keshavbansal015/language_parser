@@ -25,6 +25,8 @@ class Tokenizer:
             (r'^\/=', 'COMPLEX_ASSIGN'),
 
             (r'^!', 'UNARY_OPERATOR'),
+            (r'^\-\-', 'DECREMENT'),
+            (r'^\+\+', 'INCREMENT'),
             (r'^[*/]', 'MULTIPLICATIVE_OPERATOR'),
             (r'^[+-]', 'ADDITIVE_OPERATOR'),
             (r'^<', 'RELATIONAL_OPERATOR'),
