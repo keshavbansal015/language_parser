@@ -17,6 +17,25 @@ DEFAULT_FACTORY = {
         "type": "ExpressionStatement",
         "expression": value
     },
+    "IfStatement": lambda test, consequent, alternate : {
+        "type": "IfStatement",
+        "test": test,
+        "consequent": consequent,
+        "alternate": alternate
+    },
+    "VariableStatement": lambda declarations : {
+        "type": "VariableStatement",
+        "declarations": declarations
+    },
+    "VariableDeclaration": lambda identifier, init : {
+        "type": "VariableDeclaration",
+        "id": identifier,
+        "init": init
+    },
+    "VariableInitializer": lambda expression: {
+        "type": "VariableInitializer",
+        "init": expression
+    },
     "BinaryExpression": lambda left, operator, right : {
         "type": "BinaryExpression",
         "left": left,
@@ -45,6 +64,10 @@ DEFAULT_FACTORY = {
     "Identifier": lambda value : {
         "type": "Identifier",
         "name": value
+    },
+    "ParenthesizedExpression": lambda expression: {
+        "type": "ParenthesizedExpression",
+        "expression": expression
     }
 }
 
@@ -57,6 +80,7 @@ S_EXPRESSIONS_FACTORY = {
     "Identifier": lambda value: value,
     "AssignmentExpression": lambda left, operator, right: [operator['value'], left, right],
     "UnaryExpression": lambda operator, right: [operator['value'], right],
+    "ParenthesizedExpression": lambda expression: expression,
     "NumericLiteral": lambda value: int(value),
     "StringLiteral": lambda value: value[1:-1]
 }
@@ -108,16 +132,89 @@ class Parser:
         Statement
             : ExpressionStatement
             | BlockStatement
+            | EmptyStatement
+            | VariableStatement
+            | IfStatement
             ;
         """
         if (self._lookahead["type"] == "{"):
             return self.BlockStatement()
         elif (self._lookahead["type"] == ";"):
             return self.EmptyStatement()
-        elif (self._lookahead["type"] == "("):
-            return self.ParenthesizedExpression()
+        elif (self._lookahead["type"] == "LET"):
+            return self.VariableStatement()
+        elif (self._lookahead["type"] == "IF"):
+            return self.IfStatement()
         else:
             return self.ExpressionStatement()
+
+    def IfStatement(self):
+        """
+        IfStatement
+            : IF '(' Expression ')' Statement
+            | IF '(' Expression ')' Statement 'ELSE' Statement
+            ;
+        """
+        self._eat("IF")
+        self._eat("(")
+        test = self.Expression()
+        self._eat(")")
+        consequent = self.Statement()
+        alternate = None
+        if (self._lookahead != None and self._lookahead["type"] == "ELSE"):
+            self._eat("ELSE")
+            alternate = self.Statement()
+        return self._factory["IfStatement"](test, consequent, alternate)
+
+    def VariableStatement(self):
+        """
+        VariableStatement
+            : LET DeclarationList ';'
+            ;
+        """
+        self._eat("LET")
+        declarationList = self.DeclarationList()
+        self._eat(";")
+        return self._factory["VariableStatement"](declarationList)
+
+    def DeclarationList(self):
+        """
+        DeclarationList
+            : Declaration DeclarationList
+            ;
+        """
+        declarationList = [self.Declaration()]
+
+        while (self._lookahead != None and self._lookahead["type"] == ","):
+            self._eat(",")
+            declarationList.append(self.Declaration())
+
+        return declarationList
+    
+    def Declaration(self):
+        """
+        Declaration
+            : Identifier
+            | Identifier VariableInitializer
+            ;
+        """
+        identifier = self.Identifier()
+
+        init = None
+
+        if (self._lookahead != None and self._lookahead["type"] == "SIMPLE_ASSIGN"):
+            init = self.VariableInitializer()
+            
+        return self._factory["VariableDeclaration"](identifier, init)
+
+    def VariableInitializer(self):
+        """
+        VariableInitializer
+            : SIMPLE_ASSIGN AssignmentExpression
+            ;
+        """
+        self._eat("SIMPLE_ASSIGN")
+        return self.AssignmentExpression()
 
     def EmptyStatement(self):
         """
@@ -166,11 +263,11 @@ class Parser:
     def AssignmentExpression(self):
         """
         AssignmentExpression
-            : AdditiveExpression
+            : RelationalExpression
             | LeftHandSideExpression AssignmentOperator AssignmentExpression
             ;
         """
-        left = self.AdditiveExpression()
+        left = self.RelationalExpression()
 
         if (self._isAssignmentOperator()):
             return self._factory["AssignmentExpression"](
@@ -179,6 +276,15 @@ class Parser:
                 self.AssignmentExpression()
             )
         return left
+
+    def RelationalExpression(self):
+        """
+        RelationalExpression
+            : AdditiveExpression
+            | AdditiveExpression RelationalOperator RelationalExpression
+            ;
+        """
+        return self._BinaryExpression("AdditiveExpression", "RELATIONAL_OPERATOR")
 
     def _checkValidAssignmentTarget(self, node):
         if (node["type"] == "Identifier"):
@@ -190,6 +296,10 @@ class Parser:
         return (self._lookahead != None and 
             (self._lookahead["type"] == "SIMPLE_ASSIGN" or 
             self._lookahead["type"] == "COMPLEX_ASSIGN"))
+    
+    def _isRelationalOperator(self):
+        return (self._lookahead != None and 
+            (self._lookahead["type"] == "RELATIONAL_OPERATOR"))
 
     def AssignmentOperator(self):
         """
@@ -283,7 +393,7 @@ class Parser:
         self._eat("(")
         expression = self.Expression()
         self._eat(")")
-        return expression
+        return self._factory["ParenthesizedExpression"](expression)
 
     def _isLiteral(self):
         return self._lookahead["type"] == "NUMBER" or self._lookahead["type"] == "STRING"

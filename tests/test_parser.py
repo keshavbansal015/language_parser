@@ -3,6 +3,7 @@ from src.Parser import Parser
 
 class TestParser(unittest.TestCase):
     def setUp(self):
+        # self.maxDiff = None
         self.parser = Parser()
 
     def test_numeric_literal(self):
@@ -508,6 +509,513 @@ class TestParser(unittest.TestCase):
                                 "type": "NumericLiteral",
                                 "value": 1
                             }
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+
+    def test_variable_declaration(self):
+        program = "let x;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "VariableStatement",
+                    "declarations": [
+                        {
+                            "type": "VariableDeclaration",
+                            "id": {
+                                "type": "Identifier",
+                                "name": "x"
+                            },
+                            "init": None
+                        }
+                    ]
+                }
+            ]
+        }   
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_multiple_variable_declarations(self):
+        program = "let x,y;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "VariableStatement",
+                    "declarations": [
+                        {
+                            "type": "VariableDeclaration",
+                            "id": {
+                                "type": "Identifier",
+                                "name": "x"
+                            },
+                            "init": None
+                        },
+                        {
+                            "type": "VariableDeclaration",
+                            "id": {
+                                "type": "Identifier",
+                                "name": "y"
+                            },
+                            "init": None
+                        }
+                    ]
+                }
+            ]
+        }   
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_variable_declaration_with_init(self):
+        program = "let x = 10;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "VariableStatement",
+                    "declarations": [
+                        {
+                            "type": "VariableDeclaration",
+                            "id": {
+                                "type": "Identifier",
+                                "name": "x"
+                            },
+                            "init": {
+                                "type": "NumericLiteral",
+                                "value": 10
+                            }
+                        }
+                    ]
+                }
+            ]
+        }   
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_variable_declaration_with_multiple_declarations_and_init(self):
+        program = "let x, y = 10;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "VariableStatement",
+                    "declarations": [
+                        {
+                            "type": "VariableDeclaration",
+                            "id": {
+                                "type": "Identifier",
+                                "name": "x"
+                            },
+                            "init": None
+                        },
+                        {
+                            "type": "VariableDeclaration",
+                            "id": {
+                                "type": "Identifier",
+                                "name": "y"
+                            },
+                            "init": {
+                                "type": "NumericLiteral",
+                                "value": 10
+                            }
+                        }
+                    ]
+                }
+            ]
+        }   
+        self.assertEqual(self.parser.parse(program), expected)
+
+
+    def test_if_statement(self):
+        program = "if (x) { x=0; } else { x+=1; }"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "IfStatement",
+                    "test": {
+                        "type": "Identifier",
+                        "name": "x"
+                    },
+                    "consequent": {
+                        "type": "BlockStatement",
+                        "body": [
+                            {
+                                "type": "ExpressionStatement",
+                                "expression": {
+                                    "type": "AssignmentExpression",
+                                    "operator": "=",
+                                    "left": {
+                                        "type": "Identifier",
+                                        "name": "x"
+                                    },
+                                    "right": {
+                                        "type": "NumericLiteral",
+                                        "value": 0
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "alternate": {
+                        "type": "BlockStatement",
+                        "body": [
+                            {
+                                "type": "ExpressionStatement",
+                                "expression": {
+                                    "type": "AssignmentExpression",
+                                    "operator": "+=",
+                                    "left": {
+                                        "type": "Identifier",
+                                        "name": "x"
+                                    },
+                                    "right": {
+                                        "type": "NumericLiteral",
+                                        "value": 1
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        }   
+        self.assertEqual(self.parser.parse(program), expected)
+
+
+    def test_if_statement_without_else(self):
+        program = "if (x) { x=0; }"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "IfStatement",
+                    "test": {
+                        "type": "Identifier",
+                        "name": "x"
+                    },
+                    "consequent": {
+                        "type": "BlockStatement",
+                        "body": [
+                            {
+                                "type": "ExpressionStatement",
+                                "expression": {
+                                    "type": "AssignmentExpression",
+                                    "operator": "=",
+                                    "left": {
+                                        "type": "Identifier",
+                                        "name": "x"
+                                    },
+                                    "right": {
+                                        "type": "NumericLiteral",
+                                        "value": 0
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "alternate": None
+                }
+            ]
+        }   
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_if_statement_without_else_and_braces(self):
+        program = "if (x) x=0;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "IfStatement",
+                    "test": {
+                        "type": "Identifier",
+                        "name": "x"
+                    },
+                    "consequent": {
+                        "type": "ExpressionStatement",
+                        "expression": {
+                            "type": "AssignmentExpression",
+                            "operator": "=",
+                            "left": {
+                                "type": "Identifier",
+                                "name": "x"
+                            },
+                            "right": {
+                                "type": "NumericLiteral",
+                                "value": 0
+                            }
+                        }
+                    },
+                    "alternate": None
+                }
+            ]
+        }   
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_nested_if_statement(self):
+        program = "if (x) { if (y) { x=1; } }"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "IfStatement",
+                    "test": {
+                        "type": "Identifier",
+                        "name": "x"
+                    },
+                    "consequent": {
+                        "type": "BlockStatement",
+                        "body": [
+                            {
+                                "type": "IfStatement",
+                                "test": {
+                                    "type": "Identifier",
+                                    "name": "y"
+                                },
+                                "consequent": {
+                                    "type": "BlockStatement",
+                                    "body": [
+                                        {
+                                            "type": "ExpressionStatement",
+                                            "expression": {
+                                                "type": "AssignmentExpression",
+                                                "operator": "=",
+                                                "left": {
+                                                    "type": "Identifier",
+                                                    "name": "x"
+                                                },
+                                                "right": {
+                                                    "type": "NumericLiteral",
+                                                    "value": 1
+                                                }
+                                            }
+                                        }
+                                    ]
+                                },
+                                "alternate": None
+                            }
+                        ]
+                    },
+                    "alternate": None
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_relational_expression(self):
+        program = "x < y;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BinaryExpression",
+                        "operator": "<",
+                        "left": {
+                            "type": "Identifier",
+                            "name": "x"
+                        },
+                        "right": {
+                            "type": "Identifier",
+                            "name": "y"
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_relational_expression_with_parentheses(self):
+        program = "(x) < (y);"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BinaryExpression",
+                        "operator": "<",
+                        "left": {
+                            "type": "ParenthesizedExpression",
+                            "expression": {
+                                "type": "Identifier",
+                                "name": "x"
+                            }
+                        },
+                        "right": {
+                            "type": "ParenthesizedExpression",
+                            "expression": {
+                                "type": "Identifier",
+                                "name": "y"
+                            }
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_relational_expression_with_parentheses_2(self):
+        program = "((x)) < ((y));"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BinaryExpression",
+                        "operator": "<",
+                        "left": {
+                            "type": "ParenthesizedExpression",
+                            "expression": {
+                                "type": "ParenthesizedExpression",
+                                "expression": {
+                                    "type": "Identifier",
+                                    "name": "x"
+                                }
+                            }
+                        },
+                        "right": {
+                            "type": "ParenthesizedExpression",
+                            "expression": {
+                                "type": "ParenthesizedExpression",
+                                "expression": {
+                                    "type": "Identifier",
+                                    "name": "y"
+                                }
+                            }
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+    def test_empty_statement(self):
+        program = ";"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "EmptyStatement"
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_empty_statement_with_semicolon_after_block(self):
+        program = "{};"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "BlockStatement",
+                    "body": []
+                },
+                {
+                    "type": "EmptyStatement"
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_relational_with_additive(self):
+        program = "x < y + z;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BinaryExpression",
+                        "operator": "<",
+                        "left": {
+                            "type": "Identifier",
+                            "name": "x"
+                        },
+                        "right": {
+                            "type": "BinaryExpression",
+                            "operator": "+",
+                            "left": {
+                                "type": "Identifier",
+                                "name": "y"
+                            },
+                            "right": {
+                                "type": "Identifier",
+                                "name": "z"
+                            }
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_relational_with_additive_and_parentheses(self):
+        program = "x < (y + z);"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BinaryExpression",
+                        "operator": "<",
+                        "left": {
+                            "type": "Identifier",
+                            "name": "x"
+                        },
+                        "right": {
+                            "type": "ParenthesizedExpression",
+                            "expression": {
+                                "type": "BinaryExpression",
+                                "operator": "+",
+                                "left": {
+                                    "type": "Identifier",
+                                    "name": "y"
+                                },
+                                "right": {
+                                    "type": "Identifier",
+                                    "name": "z"
+                                }
+                            }
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_relational_with_additive_and_parentheses_2(self):
+        program = "(x + y) < z;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BinaryExpression",
+                        "operator": "<",
+                        "left": {
+                            "type": "ParenthesizedExpression",
+                            "expression": {
+                                "type": "BinaryExpression",
+                                "operator": "+",
+                                "left": {
+                                    "type": "Identifier",
+                                    "name": "x"
+                                },
+                                "right": {
+                                    "type": "Identifier",
+                                    "name": "y"
+                                }
+                            }
+                        },
+                        "right": {
+                            "type": "Identifier",
+                            "name": "z"
                         }
                     }
                 }

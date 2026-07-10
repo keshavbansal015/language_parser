@@ -35,16 +35,18 @@ class Tokenizer:
             (r'^;', ';'),
             (r'^\{', '{'),
             (r'^\}', '}'),
+            (r'^,', ','),
 
             # KEYWORDS
-            (r'^if', 'IF'),
-            (r'^else', 'ELSE'),
-            (r'^while', 'WHILE'),
-            (r'^for', 'FOR'),
-            (r'^return', 'RETURN'),
-            (r'^break', 'BREAK'),
-            (r'^continue', 'CONTINUE'),
-            (r'^const', 'CONST'),
+            (r'^\blet\b', 'LET'),
+            (r'^\bif\b', 'IF'),
+            (r'^\belse\b', 'ELSE'),
+            (r'^\bwhile\b', 'WHILE'),
+            (r'^\bfor\b', 'FOR'),
+            (r'^\breturn\b', 'RETURN'),
+            (r'^\bbreak\b', 'BREAK'),
+            (r'^\bcontinue\b', 'CONTINUE'),
+            (r'^\bconst\b', 'CONST'),
 
             # NUMBERS
             (r'^\d+', 'NUMBER'),
