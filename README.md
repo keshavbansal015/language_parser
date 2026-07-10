@@ -59,6 +59,25 @@ python3 cli.py -f example.txt
 python3 cli.py -e "let x = 10;" -o raw
 ```
 
+Output:
+```python
+{
+    'type': 'Program',
+    'body': [
+        {
+            'type': 'VariableStatement',
+            'declarations': [
+                {
+                    'type': 'VariableDeclaration',
+                    'id': {'type': 'Identifier', 'name': 'x'},
+                    'init': {'type': 'NumericLiteral', 'value': 10}
+                }
+            ]
+        }
+    ]
+}
+```
+
 ---
 
 ## Running Tests

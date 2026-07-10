@@ -30,7 +30,7 @@ def main():
     
     try:
         if args.eval:
-            ast = parser.parseExpression(args.eval)
+            ast = parser.parse(args.eval)
         else:
             with open(args.file, 'r', encoding='utf-8') as f:
                 content = f.read()
