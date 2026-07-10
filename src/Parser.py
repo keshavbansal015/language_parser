@@ -23,6 +23,23 @@ DEFAULT_FACTORY = {
         "consequent": consequent,
         "alternate": alternate
     },
+    "WhileStatement": lambda test, body : {
+        "type": "WhileStatement",
+        "test": test,
+        "body": body
+    },
+    "DoWhileStatement": lambda body, test : {
+        "type": "DoWhileStatement",
+        "body": body,
+        "test": test
+    },
+    "ForStatement": lambda init, test, update, body : {
+        "type": "ForStatement",
+        "init": init,
+        "test": test,
+        "update": update,
+        "body": body
+    },
     "VariableStatement": lambda declarations : {
         "type": "VariableStatement",
         "declarations": declarations
@@ -159,6 +176,7 @@ class Parser:
             | EmptyStatement
             | VariableStatement
             | IfStatement
+            | IterationStatement
             ;
         """
         if (self._lookahead["type"] == "{"):
@@ -169,8 +187,31 @@ class Parser:
             return self.VariableStatement()
         elif (self._lookahead["type"] == "IF"):
             return self.IfStatement()
+        elif (self._lookahead["type"] == "WHILE"):
+            return self.IterationStatement()
+        elif (self._lookahead["type"] == "DO"):
+            return self.IterationStatement()
+        elif (self._lookahead["type"] == "FOR"):
+            return self.IterationStatement()
         else:
             return self.ExpressionStatement()
+
+    def IterationStatement(self):
+        """
+        IterationStatement
+            : WHILE '(' Expression ')' Statement
+            | DO Statement WHILE '(' Expression ')'
+            | FOR '(' Expression? ';' Expression? ';' Expression? ')' Statement
+            ;
+        """
+        if (self._lookahead["type"] == "WHILE"):
+            return self.WhileStatement()
+        elif (self._lookahead["type"] == "DO"):
+            return self.DoWhileStatement()
+        elif (self._lookahead["type"] == "FOR"):
+            return self.ForStatement()
+        else:
+            raise SyntaxError(f"Unexpected token: {self._lookahead}")
 
     def IfStatement(self):
         """
@@ -190,15 +231,82 @@ class Parser:
             alternate = self.Statement()
         return self._factory["IfStatement"](test, consequent, alternate)
 
+    def WhileStatement(self):
+        """
+        WhileStatement
+            : WHILE '(' Expression ')' Statement
+            ;
+        """
+        self._eat("WHILE")
+        self._eat("(")
+        test = self.Expression()
+        self._eat(")")
+        consequent = self.Statement()
+        return self._factory["WhileStatement"](test, consequent)
+
+    def DoWhileStatement(self):
+        """
+        DoWhileStatement
+            : DO Statement WHILE '(' Expression ')'
+            ;
+        """
+        self._eat("DO")
+        consequent = self.Statement()
+        self._eat("WHILE")
+        self._eat("(")
+        test = self.Expression()
+        self._eat(")")
+
+        if (self._lookahead != None and self._lookahead["type"] == ";"):
+            self._eat(";")
+
+        return self._factory["DoWhileStatement"](consequent, test)
+
+    def ForStatement(self):
+        """
+        ForStatement
+            : FOR '(' Expression? ';' Expression? ';' Expression? ')' Statement
+            ;
+        """
+        self._eat("FOR")
+        self._eat("(")
+        
+        init = None
+        if (self._lookahead != None and self._lookahead["type"] != ";"):
+            if (self._lookahead["type"] == "LET"):
+                init = self.VariableStatementInit()
+            else:
+                init = self.Expression()
+        
+        self._eat(";")
+        
+        test = None
+        if (self._lookahead != None and self._lookahead["type"] != ";"):
+            test = self.Expression()
+        
+        self._eat(";")
+        
+        update = None
+        if (self._lookahead != None and self._lookahead["type"] != ")"):
+            update = self.Expression()
+        
+        self._eat(")")
+        consequent = self.Statement()
+        return self._factory["ForStatement"](init, test, update, consequent)
+
     def VariableStatement(self):
         """
         VariableStatement
             : LET DeclarationList ';'
             ;
         """
+        init = self.VariableStatementInit()
+        self._eat(";")
+        return init
+
+    def VariableStatementInit(self):
         self._eat("LET")
         declarationList = self.DeclarationList()
-        self._eat(";")
         return self._factory["VariableStatement"](declarationList)
 
     def DeclarationList(self):
@@ -427,7 +535,18 @@ class Parser:
             argument = self.UnaryExpression()
             return self._factory["UnaryExpression"](operator, argument)
         else:
-            return self.LeftHandSideExpression()
+            return self.UpdateExpression()
+
+    def UpdateExpression(self):
+        left = self.LeftHandSideExpression()
+
+        if (self._lookahead != None and 
+            (self._lookahead["type"] == "INCREMENT" or 
+             self._lookahead["type"] == "DECREMENT")):
+            operator = self._eat(self._lookahead["type"])
+            return self._factory["UnaryExpression"](operator, left)
+        
+        return left
 
     def LeftHandSideExpression(self):
         """

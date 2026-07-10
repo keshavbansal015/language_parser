@@ -3,7 +3,7 @@ from src.Parser import Parser
 
 class TestParser(unittest.TestCase):
     def setUp(self):
-        # self.maxDiff = None
+        self.maxDiff = None
         self.parser = Parser()
 
     def test_numeric_literal(self):
@@ -1439,6 +1439,157 @@ class TestParser(unittest.TestCase):
                             "type": "Identifier",
                             "name": "x"
                         }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+
+    def test_while_loop(self):
+        program = "while (x>10) {x-=1;}"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "WhileStatement",
+                    "test": {
+                        "type": "BinaryExpression",
+                        "operator": ">",
+                        "left": {
+                            "type": "Identifier",
+                            "name": "x"
+                        },
+                        "right": {
+                            "type": "NumericLiteral",
+                            "value": 10
+                        }
+                    },
+                    "body": {
+                        "type": "BlockStatement",
+                        "body": [
+                            {
+                                "type": "ExpressionStatement",
+                                "expression": {
+                                    "type": "AssignmentExpression",
+                                    "operator": "-=",
+                                    "left": {
+                                        "type": "Identifier",
+                                        "name": "x"
+                                    },
+                                    "right": {
+                                        "type": "NumericLiteral",
+                                        "value": 1
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+
+    def test_do_while(self):
+        program = "do {x++;} while (x>10);"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "DoWhileStatement",
+                    "test": {
+                        "type": "BinaryExpression",
+                        "operator": ">",
+                        "left": {
+                            "type": "Identifier",
+                            "name": "x"
+                        },
+                        "right": {
+                            "type": "NumericLiteral",
+                            "value": 10
+                        }
+                    },
+                    "body": {
+                        "type": "BlockStatement",
+                        "body": [
+                            {
+                                "type": "ExpressionStatement",
+                                "expression": {
+                                    "type": "UnaryExpression",
+                                    "operator": "++",
+                                    "argument": {
+                                        "type": "Identifier",
+                                        "name": "x"
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+
+    def test_for_loop(self):
+        program = "for (let x = 0; x < 10; x++) {y++;}"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ForStatement",
+                    "init": {
+                        "type": "VariableStatement",
+                        "declarations": [
+                            {
+                                "type": "VariableDeclaration",
+                                "id": {
+                                    "type": "Identifier",
+                                    "name": "x"
+                                },
+                                "init": {
+                                    "type": "NumericLiteral",
+                                    "value": 0
+                                }
+                            }
+                        ]
+                    },
+                    "test": {
+                        "type": "BinaryExpression",
+                        "operator": "<",
+                        "left": {
+                            "type": "Identifier",
+                            "name": "x"
+                        },
+                        "right": {
+                            "type": "NumericLiteral",
+                            "value": 10
+                        }
+                    },
+                    "update": {
+                        "type": "UnaryExpression",
+                        "operator": "++",
+                        "argument": {
+                            "type": "Identifier",
+                            "name": "x"
+                        }
+                    },
+                    "body": {
+                        "type": "BlockStatement",
+                        "body": [
+                            {
+                                "type": "ExpressionStatement",
+                                "expression": {
+                                    "type": "UnaryExpression",
+                                    "operator": "++",
+                                    "argument": {
+                                        "type": "Identifier",
+                                        "name": "y"
+                                    }
+                                }
+                            }
+                        ]
                     }
                 }
             ]

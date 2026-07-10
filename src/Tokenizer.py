@@ -49,6 +49,7 @@ class Tokenizer:
             (r'^\bfalse\b', 'BOOLEAN'),
             (r'^\bnull\b', 'NULL'),
             (r'^\bundefined\b', 'UNDEFINED'),
+            (r'^\bdo\b', 'DO'),
             (r'^\bwhile\b', 'WHILE'),
             (r'^\bfor\b', 'FOR'),
             (r'^\breturn\b', 'RETURN'),
