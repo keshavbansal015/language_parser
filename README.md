@@ -89,4 +89,4 @@ python3 -m unittest discover tests
 ```
 
 
-** This project is based on the course by [@dmitrysoshnikov](dmitrysoshnikov.com)
+** This project is based on the course by [dmitrysoshnikov](https://dmitrysoshnikov.com)
