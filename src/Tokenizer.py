@@ -4,22 +4,55 @@ class Tokenizer:
 
     def __init__(self):
         self.spec = [
-            # empty statement
+            # COMMENTS
+            (r'^//.*', None),
+            (r'^/\*[\s\S]*\*/', None),
+            
+            # WHITESPACES
+            (r'^\s', None),
             (r'^\n', None),
-            # semicolon
+
+            # OPERATORS
+            (r'^!=', 'RELATIONAL_OPERATOR'),
+            (r'^==', 'RELATIONAL_OPERATOR'),
+            (r'^<=', 'RELATIONAL_OPERATOR'),
+            (r'^>=', 'RELATIONAL_OPERATOR'),
+            (r'^\+=', 'COMPLEX_ASSIGN'),
+            (r'^\-=', 'COMPLEX_ASSIGN'),
+            (r'^\*=', 'COMPLEX_ASSIGN'),
+            (r'^\/=', 'COMPLEX_ASSIGN'),
+
+            (r'^!', 'UNARY_OPERATOR'),
+            (r'^[*/]', 'MULTIPLICATIVE_OPERATOR'),
+            (r'^[+-]', 'ADDITIVE_OPERATOR'),
+            (r'^<', 'RELATIONAL_OPERATOR'),
+            (r'^>', 'RELATIONAL_OPERATOR'),
+            (r'^=', 'SIMPLE_ASSIGN'),
+
+            # PUNCTUATORS
+            (r'^\(', '('),
+            (r'^\)', ')'),
             (r'^;', ';'),
-            # curly brackets
             (r'^\{', '{'),
             (r'^\}', '}'),
-            # single line comments
-            (r'^//.*', None),
-            # multi line comments
-            (r'^/\*[\s\S]*\*/', None),
-            #whitespaces
-            (r'^\s', None),
-            #numbers
+
+            # KEYWORDS
+            (r'^if', 'IF'),
+            (r'^else', 'ELSE'),
+            (r'^while', 'WHILE'),
+            (r'^for', 'FOR'),
+            (r'^return', 'RETURN'),
+            (r'^break', 'BREAK'),
+            (r'^continue', 'CONTINUE'),
+            (r'^const', 'CONST'),
+
+            # NUMBERS
             (r'^\d+', 'NUMBER'),
-            #strings
+
+            # IDENTIFIER
+            (r'^[a-zA-Z_][a-zA-Z0-9_]*', 'IDENTIFIER'), 
+            
+            # STRINGS
             (r'^"(.+?)"', 'STRING'),
             (r"^'(.+?)'", 'STRING')
         ]

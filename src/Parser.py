@@ -1,45 +1,70 @@
+from asyncio import base_events
 from .Tokenizer import Tokenizer
+# Default AST node factories
+DEFAULT_FACTORY = {
+    "Program": lambda value : {
+        "type": "Program",
+        "body": value
+    },
+    "BlockStatement": lambda value : {
+        "type": "BlockStatement",
+        "body": value
+    },
+    "EmptyStatement": lambda : {
+        "type": "EmptyStatement"
+    },
+    "ExpressionStatement": lambda value : {
+        "type": "ExpressionStatement",
+        "expression": value
+    },
+    "BinaryExpression": lambda left, operator, right : {
+        "type": "BinaryExpression",
+        "left": left,
+        "operator": operator["value"],
+        "right": right
+    },
+    "AssignmentExpression": lambda left, operator, right : {
+        "type": "AssignmentExpression",
+        "operator": operator["value"],
+        "left": left,
+        "right": right
+    },
+    "UnaryExpression": lambda operator, right : {
+        "type": "UnaryExpression",
+        "operator": operator["value"],
+        "right": right
+    },
+    "NumericLiteral": lambda value : {
+        "type": "NumericLiteral",
+        "value": int(value)
+    },
+    "StringLiteral": lambda value : {
+        "type": "StringLiteral",
+        "value": value[1:-1]
+    },
+    "Identifier": lambda value : {
+        "type": "Identifier",
+        "name": value
+    }
+}
 
+S_EXPRESSIONS_FACTORY = {
+    "Program": lambda body: ['begin', body],
+    "EmptyStatement": lambda value : None,
+    "BlockStatement": lambda body: ['begin', body],
+    "ExpressionStatement": lambda body: body,
+    "BinaryExpression": lambda left, operator, right: [operator['value'], left, right],
+    "Identifier": lambda value: value,
+    "AssignmentExpression": lambda left, operator, right: [operator['value'], left, right],
+    "UnaryExpression": lambda operator, right: [operator['value'], right],
+    "NumericLiteral": lambda value: int(value),
+    "StringLiteral": lambda value: value[1:-1]
+}
 
 class Parser:
     """
     Parses a string into an AST.
     """
-    # Default AST node factories
-    DEFAULT_FACTORY = {
-        "Program": lambda value : {
-            "type": "Program",
-            "body": value
-        },
-        "BlockStatement": lambda value : {
-            "type": "BlockStatement",
-            "body": value
-        },
-        "EmptyStatement": lambda : {
-            "type": "EmptyStatement"
-        },
-        "ExpressionStatement": lambda value : {
-            "type": "ExpressionStatement",
-            "expression": value
-        },
-        "NumericLiteral": lambda value : {
-            "type": "NumericLiteral",
-            "value": int(value)
-        },
-        "StringLiteral": lambda value : {
-            "type": "StringLiteral",
-            "value": value[1:-1]
-        }
-    }
-
-    S_EXPRESSIONS_FACTORY = {
-        "Program": lambda body: ['begin', body],
-        "EmptyStatement": lambda value : None,
-        "BlockStatement": lambda body: ['begin', body],
-        "ExpressionStatement": lambda body: body,
-        "NumericLiteral": lambda value: int(value),
-        "StringLiteral": lambda value: value[1:-1]
-    }
 
     def __init__(self, factory = DEFAULT_FACTORY):
         self._string = ""
@@ -89,6 +114,8 @@ class Parser:
             return self.BlockStatement()
         elif (self._lookahead["type"] == ";"):
             return self.EmptyStatement()
+        elif (self._lookahead["type"] == "("):
+            return self.ParenthesizedExpression()
         else:
             return self.ExpressionStatement()
 
@@ -131,11 +158,135 @@ class Parser:
     def Expression(self):
         """
         Expression
-            : Literal
+            : AssignmentExpression
+            ;
+        """
+        return self.AssignmentExpression()
+
+    def AssignmentExpression(self):
+        """
+        AssignmentExpression
+            : AdditiveExpression
+            | LeftHandSideExpression AssignmentOperator AssignmentExpression
+            ;
+        """
+        left = self.AdditiveExpression()
+
+        if (self._isAssignmentOperator()):
+            return self._factory["AssignmentExpression"](
+                self._checkValidAssignmentTarget(left),
+                self.AssignmentOperator(),
+                self.AssignmentExpression()
+            )
+        return left
+
+    def _checkValidAssignmentTarget(self, node):
+        if (node["type"] == "Identifier"):
+            return node
+        else:
+            raise SyntaxError("Invalid assignment target")
+    
+    def _isAssignmentOperator(self):
+        return (self._lookahead != None and 
+            (self._lookahead["type"] == "SIMPLE_ASSIGN" or 
+            self._lookahead["type"] == "COMPLEX_ASSIGN"))
+
+    def AssignmentOperator(self):
+        """
+        AssignmentOperator
+            : SIMPLE_ASSIGN
+            | COMPLEX_ASSIGN
+            ;
+        """
+        if (self._lookahead["type"] == "SIMPLE_ASSIGN"):
+            return self._eat("SIMPLE_ASSIGN")
+        else:
+            return self._eat("COMPLEX_ASSIGN")
+
+    def LeftHandSideExpression(self):
+        """
+        LeftHandSideExpression
+            : Identifier
+            ;
+        """
+        return self.Identifier()
+    
+    def Identifier(self):
+        token = self._eat("IDENTIFIER")
+        return self._factory["Identifier"](token["value"])
+    
+    def AdditiveExpression(self):
+        """
+        AdditiveExpression
+            : MultiplicativeExpression
+            | AdditiveExpression ADDITIVE_OPERATOR MultiplicativeExpression
+            ;
+        """
+        return self._BinaryExpression("MultiplicativeExpression", "ADDITIVE_OPERATOR")
+    
+    def MultiplicativeExpression(self):
+        """
+        MultiplicativeExpression
+            : PrimaryExpression
+            | MultiplicativeExpression MULTIPLICATIVE_OPERATOR PrimaryExpression
+            ;
+        """
+        return self._BinaryExpression("PrimaryExpression", "MULTIPLICATIVE_OPERATOR")   
+
+    def _BinaryExpression(self, builderName, operatorTokenType):
+        builder = getattr(self, builderName)
+        left = builder()
+
+        while (self._lookahead != None and self._lookahead["type"] == operatorTokenType):
+            operator = self._eat(operatorTokenType)
+            right = builder()
+            left = self._factory["BinaryExpression"](left, operator, right)
+        return left
+
+    def UnaryExpression(self):
+        """
+        UnaryExpression
+            : ADDITIVE_OPERATOR UnaryExpression
+            | PrimaryExpression
             ;
         """
 
-        return self.Literal()
+        if (self._lookahead != None and self._lookahead["type"] == "ADDITIVE_OPERATOR"):
+            operator = self._eat("ADDITIVE_OPERATOR")
+            right_expression = self.UnaryExpression()
+            return self._factory["UnaryExpression"](operator, right_expression)
+        else:
+            return self.PrimaryExpression()
+    
+    def PrimaryExpression(self):
+        """
+        PrimaryExpression
+            : Literal
+            | ParenthesizedExpression
+            | LeftHandSideExpression
+            ;
+        """
+        if (self._lookahead != None and self._isLiteral()):
+            return self.Literal()
+        elif (self._lookahead != None and self._lookahead["type"] == "("):
+            return self.ParenthesizedExpression()
+        
+        return self.LeftHandSideExpression()
+    
+    def ParenthesizedExpression(self):
+        """
+        ParenthesizedExpression
+            : '(' Expression ')'
+            ;
+        """
+
+        self._eat("(")
+        expression = self.Expression()
+        self._eat(")")
+        return expression
+
+    def _isLiteral(self):
+        return self._lookahead["type"] == "NUMBER" or self._lookahead["type"] == "STRING"
 
     def Literal(self):
         """

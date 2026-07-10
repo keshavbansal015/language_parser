@@ -86,9 +86,9 @@ class TestParser(unittest.TestCase):
         }
         self.assertEqual(self.parser.parse(program), expected)
 
-    def test_invalid_literal_syntax_error(self):
-        with self.assertRaises(SyntaxError):
-            self.parser.parse("asdasda")
+    # def test_invalid_literal_syntax_error(self):
+    #     with self.assertRaises(SyntaxError):
+    #         self.parser.parse("asdasda")
 
     def test_multiple_statements(self):
         program = "1;2;3;"
@@ -217,6 +217,299 @@ class TestParser(unittest.TestCase):
             "body": [
                 {
                     "type": "EmptyStatement"
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_additive_expression(self):
+        program = "1 + 2;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BinaryExpression",
+                        "operator": "+",
+                        "left": {
+                            "type": "NumericLiteral",
+                            "value": 1
+                        },
+                        "right": {
+                            "type": "NumericLiteral",
+                            "value": 2
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_additive_expression_associativity(self):
+        program = "1 - 2 + 2;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BinaryExpression",
+                        "operator": "+",
+                        "left": {
+                            "type": "BinaryExpression",
+                            "operator": "-",
+                            "left": {
+                                "type": "NumericLiteral",
+                                "value": 1
+                            },
+                            "right": {
+                                "type": "NumericLiteral",
+                                "value": 2
+                            }
+                        },
+                        "right": {
+                            "type": "NumericLiteral",
+                            "value": 2
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+
+    def test_multiplicative_expression(self):
+        program = "2 * 3;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BinaryExpression",
+                        "operator": "*",
+                        "left": {
+                            "type": "NumericLiteral",
+                            "value": 2
+                        },
+                        "right": {
+                            "type": "NumericLiteral",
+                            "value": 3
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_multiplicative_expression_associativity(self):
+        program = "2 * 3 / 2;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BinaryExpression",
+                        "operator": "/",
+                        "left": {
+                            "type": "BinaryExpression",
+                            "operator": "*",
+                            "left": {
+                                "type": "NumericLiteral",
+                                "value": 2
+                            },
+                            "right": {
+                                "type": "NumericLiteral",
+                                "value": 3
+                            }
+                        },
+                        "right": {
+                            "type": "NumericLiteral",
+                            "value": 2
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_multiplicative_expression_with_additive_operator(self):
+        program = "2 * 3 + 2;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BinaryExpression",
+                        "operator": "+",
+                        "left": {
+                            "type": "BinaryExpression",
+                            "operator": "*",
+                            "left": {
+                                "type": "NumericLiteral",
+                                "value": 2
+                            },
+                            "right": {
+                                "type": "NumericLiteral",
+                                "value": 3
+                            }
+                        },
+                        "right": {
+                            "type": "NumericLiteral",
+                            "value": 2
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    # def test_unary_expression(self):
+    #     program = "!2;"
+    #     expected = {
+    #         "type": "Program",
+    #         "body": [
+    #             {
+    #                 "type": "ExpressionStatement",
+    #                 "expression": {
+    #                     "type": "UnaryExpression",
+    #                     "operator": "!",
+    #                     "right": {
+    #                         "type": "NumericLiteral",
+    #                         "value": 2
+    #                     }
+    #                 }
+    #             }
+    #         ]
+    #     }
+    #     self.assertEqual(self.parser.parse(program), expected)
+
+    # def test_unary_expression_associativity(self):
+    #     program = "!!2;"
+    #     expected = {
+    #         "type": "Program",
+    #         "body": [
+    #             {
+    #                 "type": "ExpressionStatement",
+    #                 "expression": {
+    #                     "type": "UnaryExpression",
+    #                     "operator": "!",
+    #                     "right": {
+    #                         "type": "UnaryExpression",
+    #                         "operator": "!",
+    #                         "right": {
+    #                             "type": "NumericLiteral",
+    #                             "value": 2
+    #                         }
+    #                     }
+    #                 }
+    #             }
+    #         ]
+    #     }
+    #     self.assertEqual(self.parser.parse(program), expected)
+
+    def test_assignment_operator(self):
+        program = "a = 1;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "AssignmentExpression",
+                        "operator": "=",
+                        "left": {
+                            "type": "Identifier",
+                            "name": "a"
+                        },
+                        "right": {
+                            "type": "NumericLiteral",
+                            "value": 1
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_multiplicative_assignment_operator(self):
+        program = "a *= 2;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "AssignmentExpression",
+                        "operator": "*=",
+                        "left": {
+                            "type": "Identifier",
+                            "name": "a"
+                        },
+                        "right": {
+                            "type": "NumericLiteral",
+                            "value": 2
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_complex_assignment_operator(self):
+        program = "a += 2;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "AssignmentExpression",
+                        "operator": "+=",
+                        "left": {
+                            "type": "Identifier",
+                            "name": "a"
+                        },
+                        "right": {
+                            "type": "NumericLiteral",
+                            "value": 2
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_chained_assignment(self):
+        program = "a = b = 1;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "AssignmentExpression",
+                        "operator": "=",
+                        "left": {
+                            "type": "Identifier",
+                            "name": "a"
+                        },
+                        "right": {
+                            "type": "AssignmentExpression",
+                            "operator": "=",
+                            "left": {
+                                "type": "Identifier",
+                                "name": "b"
+                            },
+                            "right": {
+                                "type": "NumericLiteral",
+                                "value": 1
+                            }
+                        }
+                    }
                 }
             ]
         }
