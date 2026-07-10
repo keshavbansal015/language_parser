@@ -61,6 +61,18 @@ DEFAULT_FACTORY = {
         "type": "StringLiteral",
         "value": value[1:-1]
     },
+    "BooleanLiteral": lambda value : {
+        "type": "BooleanLiteral",
+        "value": value == 'true'
+    },
+    "NullLiteral": lambda value : {
+        "type": "NullLiteral",
+        "value": None
+    },
+    "UndefinedLiteral": lambda value : {
+        "type": "UndefinedLiteral",
+        "value": None
+    },
     "Identifier": lambda value : {
         "type": "Identifier",
         "name": value
@@ -263,11 +275,11 @@ class Parser:
     def AssignmentExpression(self):
         """
         AssignmentExpression
-            : RelationalExpression
+            : EqualityExpression
             | LeftHandSideExpression AssignmentOperator AssignmentExpression
             ;
         """
-        left = self.RelationalExpression()
+        left = self.EqualityExpression()
 
         if (self._isAssignmentOperator()):
             return self._factory["AssignmentExpression"](
@@ -277,6 +289,23 @@ class Parser:
             )
         return left
 
+    
+    def EqualityExpression(self):
+        """
+        EqualityExpression
+            : RelationalExpression
+            | RelationalExpression EQUALITY_OPERATOR EqualityExpression
+            ;
+        """
+        return self._BinaryExpression("RelationalExpression", "EQUALITY_OPERATOR")
+    
+    def _isEqualityOperator(self):
+        return (self._lookahead != None and 
+            (self._lookahead["type"] == "EQUALITY_OPERATOR"))
+    
+    def EqualityOperator(self):
+        return self._eat("EQUALITY_OPERATOR")
+    
     def RelationalExpression(self):
         """
         RelationalExpression
@@ -396,7 +425,11 @@ class Parser:
         return self._factory["ParenthesizedExpression"](expression)
 
     def _isLiteral(self):
-        return self._lookahead["type"] == "NUMBER" or self._lookahead["type"] == "STRING"
+        return (self._lookahead["type"] == "NUMBER" or 
+            self._lookahead["type"] == "STRING" or 
+            self._lookahead["type"] == "BOOLEAN" or 
+            self._lookahead["type"] == "NULL" or 
+            self._lookahead["type"] == "UNDEFINED")
 
     def Literal(self):
         """
@@ -411,6 +444,12 @@ class Parser:
                 return self.NumericLiteral()
             if self._lookahead["type"] == "STRING":
                 return self.StringLiteral()
+            if self._lookahead["type"] == "BOOLEAN":
+                return self.BooleanLiteral()
+            if self._lookahead["type"] == "NULL":
+                return self.NullLiteral()
+            if self._lookahead["type"] == "UNDEFINED":
+                return self.UndefinedLiteral()
             
         except TypeError as e:
             print("Error: ", e)
@@ -436,6 +475,23 @@ class Parser:
         token = self._eat('STRING')
         return self._factory["StringLiteral"](token["value"])
     
+    def BooleanLiteral(self):
+        """
+        BooleanLiteral
+            : BOOLEAN
+            ;    
+        """
+        token = self._eat('BOOLEAN')
+        return self._factory["BooleanLiteral"](token["value"])
+    
+    def NullLiteral(self):
+        token = self._eat("NULL")
+        return self._factory["NullLiteral"](token["value"])
+    
+    def UndefinedLiteral(self):
+        token = self._eat("UNDEFINED")
+        return self._factory["UndefinedLiteral"](token["value"])
+
     def _eat(self, tokenType):
         token = self._lookahead
         if token["type"] != tokenType:

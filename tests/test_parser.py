@@ -1023,5 +1023,181 @@ class TestParser(unittest.TestCase):
         }
         self.assertEqual(self.parser.parse(program), expected)
 
+    def test_equality_expression(self):
+        program = "x == y;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BinaryExpression",
+                        "operator": "==",
+                        "left": {
+                            "type": "Identifier",
+                            "name": "x"
+                        },
+                        "right": {
+                            "type": "Identifier",
+                            "name": "y"
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_equality_with_relational(self):
+        program = "x == y < z;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BinaryExpression",
+                        "operator": "==",
+                        "left": {
+                            "type": "Identifier",
+                            "name": "x"
+                        },
+                        "right": {
+                            "type": "BinaryExpression",
+                            "operator": "<",
+                            "left": {
+                                "type": "Identifier",
+                                "name": "y"
+                            },
+                            "right": {
+                                "type": "Identifier",
+                                "name": "z"
+                            }
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_equality_with_relational_2(self):
+        program = "x != y > z;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BinaryExpression",
+                        "operator": "!=",
+                        "left": {
+                            "type": "Identifier",
+                            "name": "x"
+                        },
+                        "right": {
+                            "type": "BinaryExpression",
+                            "operator": ">",
+                            "left": {
+                                "type": "Identifier",
+                                "name": "y"
+                            },
+                            "right": {
+                                "type": "Identifier",
+                                "name": "z"
+                            }
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_boolean_literal_true(self):
+        program = "true;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BooleanLiteral",
+                        "value": True
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_boolean_literal_false(self):
+        program = "false;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BooleanLiteral",
+                        "value": False
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_boolean_with_relational(self):
+        program = "true < false;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BinaryExpression",
+                        "operator": "<",
+                        "left": {
+                            "type": "BooleanLiteral",
+                            "value": True
+                        },
+                        "right": {
+                            "type": "BooleanLiteral",
+                            "value": False
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_boolean_with_relational_and_equality(self):
+        program = "x > 0 == false;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "BinaryExpression",
+                        "operator": "==",
+                        "left": {
+                            "type": "BinaryExpression",
+                            "operator": ">",
+                            "left": {
+                                "type": "Identifier",
+                                "name": "x"
+                            },
+                            "right": {
+                                "type": "NumericLiteral",
+                                "value": 0
+                            }
+                        },
+                        "right": {
+                            "type": "BooleanLiteral",
+                            "value": False
+                        }
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
 if __name__ == "__main__":
     unittest.main()

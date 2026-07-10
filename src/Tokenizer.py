@@ -13,8 +13,8 @@ class Tokenizer:
             (r'^\n', None),
 
             # OPERATORS
-            (r'^!=', 'RELATIONAL_OPERATOR'),
-            (r'^==', 'RELATIONAL_OPERATOR'),
+            (r'^!=', 'EQUALITY_OPERATOR'),
+            (r'^==', 'EQUALITY_OPERATOR'),
             (r'^<=', 'RELATIONAL_OPERATOR'),
             (r'^>=', 'RELATIONAL_OPERATOR'),
             (r'^\+=', 'COMPLEX_ASSIGN'),
@@ -41,6 +41,10 @@ class Tokenizer:
             (r'^\blet\b', 'LET'),
             (r'^\bif\b', 'IF'),
             (r'^\belse\b', 'ELSE'),
+            (r'^\btrue\b', 'BOOLEAN'),
+            (r'^\bfalse\b', 'BOOLEAN'),
+            (r'^\bnull\b', 'NULL'),
+            (r'^\bundefined\b', 'UNDEFINED'),
             (r'^\bwhile\b', 'WHILE'),
             (r'^\bfor\b', 'FOR'),
             (r'^\breturn\b', 'RETURN'),
