@@ -1596,5 +1596,123 @@ class TestParser(unittest.TestCase):
         }
         self.assertEqual(self.parser.parse(program), expected)
 
+
+    def test_multiple_declarations_for_loop(self):
+        program = "for (let x = 0, y = 1; x < 10; x++) {y++;}"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ForStatement",
+                    "init": {
+                        "type": "VariableStatement",
+                        "declarations": [
+                            {
+                                "type": "VariableDeclaration",
+                                "id": {
+                                    "type": "Identifier",
+                                    "name": "x"
+                                },
+                                "init": {
+                                    "type": "NumericLiteral",
+                                    "value": 0
+                                }
+                            },
+                            {
+                                "type": "VariableDeclaration",
+                                "id": {
+                                    "type": "Identifier",
+                                    "name": "y"
+                                },
+                                "init": {
+                                    "type": "NumericLiteral",
+                                    "value": 1
+                                }
+                            }
+                        ]
+                    },
+                    "test": {
+                        "type": "BinaryExpression",
+                        "operator": "<",
+                        "left": {
+                            "type": "Identifier",
+                            "name": "x"
+                        },
+                        "right": {
+                            "type": "NumericLiteral",
+                            "value": 10
+                        }
+                    },
+                    "update": {
+                        "type": "UnaryExpression",
+                        "operator": "++",
+                        "argument": {
+                            "type": "Identifier",
+                            "name": "x"
+                        }
+                    },
+                    "body": {
+                        "type": "BlockStatement",
+                        "body": [
+                            {
+                                "type": "ExpressionStatement",
+                                "expression": {
+                                    "type": "UnaryExpression",
+                                    "operator": "++",
+                                    "argument": {
+                                        "type": "Identifier",
+                                        "name": "y"
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+
+    def test_function_declaration(self):
+        program = "def func(a): return a + 1;"
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "FunctionDeclaration",
+                    "name": "func",
+                    "params": [
+                        {
+                            "type": "Identifier",
+                            "name": "a"
+                        }
+                    ],
+                    "body": {
+                        "type": "BlockStatement",
+                        "body": [
+                            {
+                                "type": "ReturnStatement",
+                                "argument": {
+                                    "type": "BinaryExpression",
+                                    "operator": "+",
+                                    "left": {
+                                        "type": "Identifier",
+                                        "name": "a"
+                                    },
+                                    "right": {
+                                        "type": "NumericLiteral",
+                                        "value": 1
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+
+
 if __name__ == "__main__":
     unittest.main()

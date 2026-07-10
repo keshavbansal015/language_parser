@@ -40,6 +40,7 @@ class Tokenizer:
             (r'^\{', '{'),
             (r'^\}', '}'),
             (r'^,', ','),
+            (r'^:', ':'),
 
             # KEYWORDS
             (r'^\blet\b', 'LET'),
@@ -52,10 +53,13 @@ class Tokenizer:
             (r'^\bdo\b', 'DO'),
             (r'^\bwhile\b', 'WHILE'),
             (r'^\bfor\b', 'FOR'),
+            (r'^\bdef\b', 'DEF'),
             (r'^\breturn\b', 'RETURN'),
             (r'^\bbreak\b', 'BREAK'),
             (r'^\bcontinue\b', 'CONTINUE'),
             (r'^\bconst\b', 'CONST'),
+            (r'^\bfunction\b', 'FUNCTION'),
+            (r'^\bnew\b', 'NEW'),
 
             # NUMBERS
             (r'^\d+', 'NUMBER'),

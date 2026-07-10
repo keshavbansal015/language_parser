@@ -33,6 +33,26 @@ DEFAULT_FACTORY = {
         "body": body,
         "test": test
     },
+    "FunctionDeclaration": lambda name, params, body : {
+        "type": "FunctionDeclaration",
+        "name": name,
+        "params": params,
+        "body": body
+    },
+    "ParameterList": lambda params : {
+        "type": "ParameterList",
+        "params": params
+    },
+    "ReturnStatement": lambda argument : {
+        "type": "ReturnStatement",
+        "argument": argument
+    },
+    "BreakStatement": lambda : {
+        "type": "BreakStatement"
+    },
+    "ContinueStatement": lambda : {
+        "type": "ContinueStatement"
+    },
     "ForStatement": lambda init, test, update, body : {
         "type": "ForStatement",
         "init": init,
@@ -118,9 +138,17 @@ S_EXPRESSIONS_FACTORY = {
     "BlockStatement": lambda body: ['begin', body],
     "ExpressionStatement": lambda body: body,
     "BinaryExpression": lambda left, operator, right: [operator['value'], left, right],
+    "FunctionDeclaration": lambda name, params, body : ["define", name, params, body],
+    "ReturnStatement": lambda argument : ["return", argument],
+    "BreakStatement": lambda : ["break"],
+    "ContinueStatement": lambda : ["continue"],
     "Identifier": lambda value: value,
     "AssignmentExpression": lambda left, operator, right: [operator['value'], left, right],
     "UnaryExpression": lambda operator, right: [operator['value'], right],
+    "LogicalAnd": lambda left, operator, right : ["and", left, right],
+    "LogicalOr": lambda left, operator, right : ["or", left, right],
+    "NullLiteral": lambda value : None,
+    "UndefinedLiteral": lambda value : None,
     "ParenthesizedExpression": lambda expression: expression,
     "NumericLiteral": lambda value: int(value),
     "StringLiteral": lambda value: value[1:-1]
@@ -193,6 +221,14 @@ class Parser:
             return self.IterationStatement()
         elif (self._lookahead["type"] == "FOR"):
             return self.IterationStatement()
+        elif (self._lookahead["type"] == "DEF"):
+            return self.FunctionDeclaration()
+        elif (self._lookahead["type"] == "RETURN"):
+            return self.ReturnStatement()
+        elif (self._lookahead["type"] == "BREAK"):
+            return self.BreakStatement()
+        elif (self._lookahead["type"] == "CONTINUE"):
+            return self.ContinueStatement()
         else:
             return self.ExpressionStatement()
 
@@ -230,6 +266,75 @@ class Parser:
             self._eat("ELSE")
             alternate = self.Statement()
         return self._factory["IfStatement"](test, consequent, alternate)
+
+    def FunctionDeclaration(self):
+        """
+        FunctionDeclaration
+            : DEF Identifier '(' ParameterList? ')' ':' BlockStatement
+            ;
+        """
+        self._eat("DEF")
+        identifier = self.Identifier()
+        self._eat("(")
+        parameterList = self.ParameterList()
+        self._eat(")")
+        self._eat(":")
+        
+        if (self._lookahead != None and self._lookahead["type"] == "{"):
+            body = self.BlockStatement()
+        else:
+            statement = self.Statement()
+            body = self._factory["BlockStatement"]([statement])
+            
+        return self._factory["FunctionDeclaration"](identifier["name"], parameterList, body)
+
+    def ParameterList(self):
+        """
+        ParameterList
+            : Identifier
+            | Identifier ',' ParameterList
+            ;
+        """
+        parameterList = []
+        if (self._lookahead != None and self._lookahead["type"] != ")"):
+            parameterList = [self.Identifier()]
+            while (self._lookahead != None and self._lookahead["type"] == ","):
+                self._eat(",")
+                parameterList.append(self.Identifier())
+        return parameterList
+
+    def ReturnStatement(self):
+        """
+        ReturnStatement
+            : RETURN Expression? ';'
+            ;
+        """
+        self._eat("RETURN")
+        expression = None
+        if (self._lookahead != None and self._lookahead["type"] != ";"):
+            expression = self.Expression()
+        self._eat(";")
+        return self._factory["ReturnStatement"](expression)
+
+    def BreakStatement(self):
+        """
+        BreakStatement
+            : BREAK ';'
+            ;
+        """
+        self._eat("BREAK")
+        self._eat(";")
+        return self._factory["BreakStatement"]()
+
+    def ContinueStatement(self):
+        """
+        ContinueStatement
+            : CONTINUE ';'
+            ;
+        """
+        self._eat("CONTINUE")
+        self._eat(";")
+        return self._factory["ContinueStatement"]()
 
     def WhileStatement(self):
         """
