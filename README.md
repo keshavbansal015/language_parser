@@ -68,3 +68,6 @@ Run the complete test suite containing 80 test cases:
 ```bash
 python3 -m unittest discover tests
 ```
+
+
+** This project is based on the course by [@dmitrysoshnikov](dmitrysoshnikov.education)
