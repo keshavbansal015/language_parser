@@ -1,3 +1,4 @@
+from asyncio import exceptions
 import unittest
 from src.Parser import Parser
 
@@ -2246,8 +2247,406 @@ class TestParser(unittest.TestCase):
         }
         self.assertEqual(self.parser.parse(program), expected)
 
+    def test_class_declaration(self):
+        program = """class MyClass {
+            constructor() {}
+            method() {}
+        }"""
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ClassDeclaration",
+                    "name": "MyClass",
+                    "constructor": {
+                        "type": "FunctionDeclaration",
+                        "name": "constructor",
+                        "params": [],
+                        "body": []
+                    },
+                    "methods": [
+                        {
+                            "type": "FunctionDeclaration",
+                            "name": "method",
+                            "params": [],
+                            "body": []
+                        }
+                    ]
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+    def test_class_with_fields_and_methods(self):
+        program = """
+        class Person {
+            constructor(name, age) {
+                this.name = name;
+                this.age = age;
+            }
+
+            sayHello() {
+                console.log("hello");
+            }
+        }
+        """
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ClassDeclaration",
+                    "name": "Person",
+                    "constructor": {
+                        "type": "FunctionDeclaration",
+                        "name": "constructor",
+                        "params": [
+                            {
+                                "type": "Identifier",
+                                "name": "name"
+                            },
+                            {
+                                "type": "Identifier",
+                                "name": "age"
+                            }
+                        ],
+                        "body": [
+                            {
+                                "type": "ExpressionStatement",
+                                "expression": {
+                                    "type": "AssignmentExpression",
+                                    "operator": "=",
+                                    "left": {
+                                        "type": "MemberExpression",
+                                        "object": {
+                                            "type": "ThisExpression"
+                                        },
+                                        "property": {
+                                            "type": "Identifier",
+                                            "name": "name"
+                                        },
+                                        "computed": False
+                                    },
+                                    "right": {
+                                        "type": "Identifier",
+                                        "name": "name"
+                                    }
+                                }
+                            },
+                            {
+                                "type": "ExpressionStatement",
+                                "expression": {
+                                    "type": "AssignmentExpression",
+                                    "operator": "=",
+                                    "left": {
+                                        "type": "MemberExpression",
+                                        "object": {
+                                            "type": "ThisExpression"
+                                        },
+                                        "property": {
+                                            "type": "Identifier",
+                                            "name": "age"
+                                        },
+                                        "computed": False
+                                    },
+                                    "right": {
+                                        "type": "Identifier",
+                                        "name": "age"
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "methods": [
+                        {
+                            "type": "FunctionDeclaration",
+                            "name": "sayHello",
+                            "params": [],
+                            "body": [
+                                {
+                                    "type": "ExpressionStatement",
+                                    "expression": {
+                                        "type": "CallExpression",
+                                        "callee": {
+                                            "type": "MemberExpression",
+                                            "object": {
+                                                "type": "Identifier",
+                                                "name": "console"
+                                            },
+                                            "property": {
+                                                "type": "Identifier",
+                                                "name": "log"
+                                            },
+                                            "computed": False
+                                        },
+                                        "arguments": [
+                                            {
+                                                "type": "StringLiteral",
+                                                "value": "hello"
+                                            }
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
 
 
+    def test_child_class(self):
+        program = """
+        class Animal {
+            constructor(name) {
+                this.name = name;
+            }
+
+            speak() {
+                console.log("noise");
+            }
+        }
+
+        class Cat extends Animal {
+            constructor(name, lives) {
+                super(name);
+                this.lives = lives;
+            }
+
+            speak() {
+                console.log("meow");
+            }
+        }
+
+        """
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "ClassDeclaration",
+                    "name": "Animal",
+                    "constructor": {
+                        "type": "FunctionDeclaration",
+                        "name": "constructor",
+                        "params": [
+                            {
+                                "type": "Identifier",
+                                "name": "name"
+                            }
+                        ],
+                        "body": [
+                            {
+                                "type": "ExpressionStatement",
+                                "expression": {
+                                    "type": "AssignmentExpression",
+                                    "operator": "=",
+                                    "left": {
+                                        "type": "MemberExpression",
+                                        "object": {
+                                            "type": "ThisExpression"
+                                        },
+                                        "property": {
+                                            "type": "Identifier",
+                                            "name": "name"
+                                        },
+                                        "computed": False
+                                    },
+                                    "right": {
+                                        "type": "Identifier",
+                                        "name": "name"
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "methods": [
+                        {
+                            "type": "FunctionDeclaration",
+                            "name": "speak",
+                            "params": [],
+                            "body": [
+                                {
+                                    "type": "ExpressionStatement",
+                                    "expression": {
+                                        "type": "CallExpression",
+                                        "callee": {
+                                            "type": "MemberExpression",
+                                            "object": {
+                                                "type": "Identifier",
+                                                "name": "console"
+                                            },
+                                            "property": {
+                                                "type": "Identifier",
+                                                "name": "log"
+                                            },
+                                            "computed": False
+                                        },
+                                        "arguments": [
+                                            {
+                                                "type": "StringLiteral",
+                                                "value": "noise"
+                                            }
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "type": "ClassDeclaration",
+                    "name": "Cat",
+                    "superClass": {
+                        "type": "Identifier",
+                        "name": "Animal"
+                    },
+                    "constructor": {
+                        "type": "FunctionDeclaration",
+                        "name": "constructor",
+                        "params": [
+                            {
+                                "type": "Identifier",
+                                "name": "name"
+                            },
+                            {
+                                "type": "Identifier",
+                                "name": "lives"
+                            }
+                        ],
+                        "body": [
+                            {
+                                "type": "ExpressionStatement",
+                                "expression": {
+                                    "type": "CallExpression",
+                                    "callee": {
+                                        "type": "Super"
+                                    },
+                                    "arguments": [
+                                        {
+                                            "type": "Identifier",
+                                            "name": "name"
+                                        }
+                                    ]
+                                }
+                            },
+                            {
+                                "type": "ExpressionStatement",
+                                "expression": {
+                                    "type": "AssignmentExpression",
+                                    "operator": "=",
+                                    "left": {
+                                        "type": "MemberExpression",
+                                        "object": {
+                                            "type": "ThisExpression"
+                                        },
+                                        "property": {
+                                            "type": "Identifier",
+                                            "name": "lives"
+                                        },
+                                        "computed": False
+                                    },
+                                    "right": {
+                                        "type": "Identifier",
+                                        "name": "lives"
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "methods": [
+                        {
+                            "type": "FunctionDeclaration",
+                            "name": "speak",
+                            "params": [],
+                            "body": [
+                                {
+                                    "type": "ExpressionStatement",
+                                    "expression": {
+                                        "type": "CallExpression",
+                                        "callee": {
+                                            "type": "MemberExpression",
+                                            "object": {
+                                                "type": "Identifier",
+                                                "name": "console"
+                                            },
+                                            "property": {
+                                                "type": "Identifier",
+                                                "name": "log"
+                                            },
+                                            "computed": False
+                                        },
+                                        "arguments": [
+                                            {
+                                                "type": "StringLiteral",
+                                                "value": "meow"
+                                            }
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
+
+
+    def test_class_object_instantiation(self):
+        program = """
+        let p = new Person();
+        p.speak();
+        """
+        expected = {
+            "type": "Program",
+            "body": [
+                {
+                    "type": "VariableStatement",
+                    "declarations": [
+                        {
+                            "type": "VariableDeclaration",
+                            "id": {
+                                "type": "Identifier",
+                                "name": "p"
+                            },
+                            "init": {
+                                "type": "NewExpression",
+                                "callee": {
+                                    "type": "Identifier",
+                                    "name": "Person"
+                                },
+                                "arguments": []
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "ExpressionStatement",
+                    "expression": {
+                        "type": "CallExpression",
+                        "callee": {
+                            "type": "MemberExpression",
+                            "object": {
+                                "type": "Identifier",
+                                "name": "p"
+                            },
+                            "property": {
+                                "type": "Identifier",
+                                "name": "speak"
+                            },
+                            "computed": False
+                        },
+                        "arguments": []
+                    }
+                }
+            ]
+        }
+        self.assertEqual(self.parser.parse(program), expected)
 
 if __name__ == "__main__":
     unittest.main()
+    
+
+
+
+

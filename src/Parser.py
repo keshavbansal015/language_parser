@@ -23,6 +23,31 @@ DEFAULT_FACTORY = {
         "consequent": consequent,
         "alternate": alternate
     },
+    "ClassDeclaration": lambda identifier, superClass, constructor, methods : {
+        **{
+            "type": "ClassDeclaration",
+            "name": identifier["name"],
+            "constructor": constructor,
+            "methods": methods
+        },
+        **({"superClass": superClass} if superClass is not None else {})
+    },
+
+    "Super": lambda : {
+        "type": "Super"
+    },
+    "ThisExpression": lambda : {
+        "type": "ThisExpression"
+    },
+    "ClassBody": lambda memberDefinition, classBody : {
+        "type": "ClassBody",
+        "body": classBody,
+        "head": memberDefinition
+    },
+    "MemberDefinition": lambda value : {
+        "type": "MemberDefinition",
+        "value": value
+    },
     "WhileStatement": lambda test, body : {
         "type": "WhileStatement",
         "test": test,
@@ -68,6 +93,16 @@ DEFAULT_FACTORY = {
         "type": "VariableDeclaration",
         "id": identifier,
         "init": init
+    },
+    "NewExpression": lambda callee, arguments : {
+        "type": "NewExpression",
+        "callee": callee,
+        "arguments": arguments
+    },
+    "SuperExpression": lambda callee, arguments : {
+        "type": "SuperExpression",
+        "callee": callee,
+        "arguments": arguments
     },
     "VariableInitializer": lambda expression: {
         "type": "VariableInitializer",
@@ -218,6 +253,11 @@ class Parser:
             | VariableStatement
             | IfStatement
             | IterationStatement
+            | FunctionDeclaration
+            | ReturnStatement
+            | BreakStatement
+            | ContinueStatement
+            | ClassDeclaration
             ;
         """
         if (self._lookahead["type"] == "{"):
@@ -242,6 +282,8 @@ class Parser:
             return self.BreakStatement()
         elif (self._lookahead["type"] == "CONTINUE"):
             return self.ContinueStatement()
+        elif (self._lookahead["type"] == "CLASS"):
+            return self.ClassDeclaration()
         else:
             return self.ExpressionStatement()
 
@@ -442,6 +484,62 @@ class Parser:
 
         return declarationList
     
+    def ClassDeclaration(self):
+        """
+        ClassDeclaration
+            : CLASS Identifier OptionalExtendsClause '{' ClassBody? '}'
+            ;
+        """
+        self._eat("CLASS")
+        identifier = self.Identifier()
+        superClass = self.OptionalExtendsClause()
+        
+        self._eat("{")
+        
+        constructor = None
+        methods = []
+        
+        while self._lookahead != None and self._lookahead["type"] != "}":
+            method = self.ClassMethod()
+            if method["name"] == "constructor":
+                constructor = method
+            else:
+                methods.append(method)
+                
+        self._eat("}")
+        
+        return self._factory["ClassDeclaration"](identifier, superClass, constructor, methods)
+
+    def ClassMethod(self):
+        identifier = self.Identifier()
+        self._eat("(")
+        parameterList = self.ParameterList()
+        self._eat(")")
+        block = self.BlockStatement()
+        body = block["body"]
+        return self._factory["FunctionDeclaration"](identifier["name"], parameterList, body)
+
+    def OptionalExtendsClause(self):
+        """
+        OptionalExtendsClause
+            : EXTENDS Super
+            | Empty
+            ;
+        """
+        if (self._lookahead != None and self._lookahead["type"] == "EXTENDS"):
+            self._eat("EXTENDS")
+            return self.Identifier()
+        return None
+
+    def Super(self):
+        """
+        Super
+            : SUPER
+            ;
+        """
+        self._eat("SUPER")
+        return self._factory["Super"]()
+
     def Declaration(self):
         """
         Declaration
@@ -605,8 +703,12 @@ class Parser:
         CallMemberExpression
             : MemberExpression
             | CallExpression
+            | SuperExpression
             ;
         """
+        if (self._lookahead != None and self._lookahead["type"] == "SUPER"):
+            return self._CallExpression(self.Super())
+        
         object = self.MemberExpression()
         
         while (self._lookahead != None and 
@@ -702,11 +804,18 @@ class Parser:
             | UndefinedLiteral
             | Identifier
             | ParenthesizedExpression
+            | ThisExpression
+            | NewExpression
             ;
         """
         tokenType = self._lookahead["type"]
         value = self._lookahead["value"]
 
+        if (tokenType == "NEW"):
+            return self.NewExpression()
+
+        if (tokenType == "THIS"):
+            return self.ThisExpression()
         if (tokenType == "NUMBER"):
             self._eat("NUMBER")
             return self._factory["NumericLiteral"](value)
@@ -734,7 +843,44 @@ class Parser:
             return self.ParenthesizedExpression()
         
         raise SyntaxError(f"Unexpected token: '{value}'")
-    
+
+    def NewExpression(self):
+        """
+        NewExpression
+            : 'new' MemberExpression ArgumentsOptional
+            ;
+        """
+        self._eat("NEW")
+        memberExpression = self.MemberExpression()
+        if (self._lookahead != None and self._lookahead["type"] == "("):
+            arguments = self._Arguments()
+            return self._factory["NewExpression"](memberExpression, arguments)
+        else:
+            return self._factory["NewExpression"](memberExpression, [])
+
+    def SuperExpression(self):
+        """
+        SuperExpression
+            : 'SUPER'
+            | 'SUPER' '.' IDENTIFIER
+            | 'SUPER' '(' ArgumentsOptional ')'
+            ;
+        """
+        self._eat("SUPER")
+        if (self._lookahead != None and self._lookahead["type"] == "."):
+            self._eat(".")
+            identifier = self.Identifier()
+            return self._factory["SuperExpression"](identifier)
+        elif (self._lookahead != None and self._lookahead["type"] == "("):
+            arguments = self._Arguments()
+            return self._factory["SuperExpression"](arguments)
+        else:
+            return self._factory["SuperExpression"]([])
+
+    def ThisExpression(self):
+        self._eat("THIS")
+        return self._factory["ThisExpression"]()
+
     def ParenthesizedExpression(self):
         """
         ParenthesizedExpression

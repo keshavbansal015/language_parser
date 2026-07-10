@@ -63,6 +63,10 @@ class Tokenizer:
             (r'^\bconst\b', 'CONST'),
             (r'^\bfunction\b', 'FUNCTION'),
             (r'^\bnew\b', 'NEW'),
+            (r'^\bclass\b', 'CLASS'),
+            (r'^\bthis\b', 'THIS'),
+            (r'^\bsuper\b', 'SUPER'),
+            (r'^\bextends\b', 'EXTENDS'),
 
             # NUMBERS
             (r'^\d+', 'NUMBER'),
